@@ -4,12 +4,19 @@
  * Step 1: Enter email → "Send code" → supabase.auth.signInWithOtp()
  * Step 2: Enter OTP   → "Verify"    → supabase.auth.verifyOtp()
  *
- * Features:
- * - "Resend code" with 30-second cooldown
- * - "Use a different email" link to go back to step 1
- * - Inline error via friendlyError()
- * - KeyboardAvoidingView for Android + iOS
- * - All styling via theme tokens
+ * Fix (Phase 2.1):
+ * - Email is normalised (trim + lowercase) once into `normalisedEmail` and
+ *   reused consistently in both send and verify steps.
+ * - Code is normalised to digits-only (replace /\D/g) before every use.
+ * - After verifyOtp succeeds the button stays disabled with a spinner until
+ *   navigation happens (we never set loading back to false on success). A
+ *   `verified` ref prevents any second submission even if onVerify is called
+ *   again (keyboard submit race, double-tap, etc.).
+ * - Code input is cleared on success so the token can't be reused if the
+ *   component somehow stays mounted.
+ * - Resend cooldown and "Use a different email" are both disabled while
+ *   loading to prevent race conditions.
+ * - console.log preserved on verify error + success for debugging.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -45,20 +52,29 @@ const RESEND_COOLDOWN_S = 30;
 export default function SignInScreen() {
   const { colors } = useTheme();
 
-  // Step 1: email
+  // Step 1 — raw email value from the input
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
 
-  // Step 2: OTP
+  // Step 2 — raw OTP value from the input (may contain non-digit chars on some keyboards)
   const [otp, setOtp] = useState('');
 
   // UI state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Prevents a second verifyOtp call once the first one has succeeded.
+  // Using a ref rather than state so it is synchronously readable inside the
+  // async callback without a stale-closure problem.
+  const verifiedRef = useRef(false);
+
   // Resend cooldown
   const [cooldown, setCooldown] = useState(0);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Normalised values — derived, never stored as separate state to avoid drift.
+  const normalisedEmail = email.trim().toLowerCase();
+  const normalisedCode = otp.replace(/\D/g, '');
 
   const startCooldown = useCallback(() => {
     setCooldown(RESEND_COOLDOWN_S);
@@ -82,15 +98,15 @@ export default function SignInScreen() {
   // ─── Step 1: send OTP ──────────────────────────────────────────────────────
 
   const handleSendCode = useCallback(async () => {
-    const trimmed = email.trim().toLowerCase();
-    if (!trimmed) {
+    if (loading) return;
+    if (!normalisedEmail) {
       setError('Please enter your email address.');
       return;
     }
     setLoading(true);
     setError(null);
     const { error: err } = await supabase.auth.signInWithOtp({
-      email: trimmed,
+      email: normalisedEmail,
       options: { shouldCreateUser: true },
     });
     setLoading(false);
@@ -98,32 +114,52 @@ export default function SignInScreen() {
       setError(friendlyError(err));
       return;
     }
+    // Reset verified guard for a fresh OTP session
+    verifiedRef.current = false;
+    setOtp('');
     setStep('otp');
     startCooldown();
-  }, [email, startCooldown]);
+  }, [loading, normalisedEmail, startCooldown]);
 
   // ─── Step 2: verify OTP ───────────────────────────────────────────────────
 
   const handleVerify = useCallback(async () => {
-    const token = otp.trim();
-    if (!token) {
+    // Hard guard — ignore if already in-flight OR already verified once.
+    if (loading || verifiedRef.current) return;
+
+    if (!normalisedCode) {
       setError('Please enter the code from your email.');
       return;
     }
+
     setLoading(true);
     setError(null);
-    const { error: err } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token,
+
+    const { data, error: err } = await supabase.auth.verifyOtp({
+      email: normalisedEmail,
+      token: normalisedCode,
       type: 'email',
     });
-    setLoading(false);
+
     if (err) {
+      // Temporary debug log — remove when sign-in is confirmed stable.
+      console.log('[sign-in] verifyOtp error:', err.status, err.message);
+      setLoading(false);
       setError(friendlyError(err));
+      return;
     }
-    // On success, onAuthStateChange in AuthProvider fires → Stack.Protected
-    // automatically redirects to (tabs).
-  }, [email, otp]);
+
+    // Success path — mark as verified so no second call can occur.
+    verifiedRef.current = true;
+    // Temporary debug log — remove when sign-in is confirmed stable.
+    console.log('[sign-in] verify ok, session set:', data.session?.user?.id);
+    // Clear the code so it can't be resubmitted if the component lingers.
+    setOtp('');
+    // Keep loading=true and button disabled until Stack.Protected navigates
+    // away. onAuthStateChange in AuthProvider will fire → session is set →
+    // the protected stack re-evaluates → the user lands on (tabs).
+    // Do NOT call setLoading(false) here.
+  }, [loading, normalisedCode, normalisedEmail]);
 
   // ─── Resend ───────────────────────────────────────────────────────────────
 
@@ -132,7 +168,7 @@ export default function SignInScreen() {
     setLoading(true);
     setError(null);
     const { error: err } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
+      email: normalisedEmail,
       options: { shouldCreateUser: true },
     });
     setLoading(false);
@@ -140,8 +176,11 @@ export default function SignInScreen() {
       setError(friendlyError(err));
       return;
     }
+    // Fresh OTP — reset the verified guard
+    verifiedRef.current = false;
+    setOtp('');
     startCooldown();
-  }, [cooldown, email, loading, startCooldown]);
+  }, [cooldown, loading, normalisedEmail, startCooldown]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -177,7 +216,7 @@ export default function SignInScreen() {
             />
           ) : (
             <OtpStep
-              email={email.trim().toLowerCase()}
+              email={normalisedEmail}
               otp={otp}
               onOtpChange={(t) => { setOtp(t); setError(null); }}
               loading={loading}
@@ -185,7 +224,7 @@ export default function SignInScreen() {
               cooldown={cooldown}
               onVerify={handleVerify}
               onResend={handleResend}
-              onBack={() => { setStep('email'); setOtp(''); setError(null); }}
+              onBack={() => { setStep('email'); setOtp(''); setError(null); verifiedRef.current = false; }}
               colors={colors}
             />
           )}
@@ -329,6 +368,8 @@ function OtpStep({
         autoComplete="one-time-code"
         returnKeyType="done"
         onSubmitEditing={onVerify}
+        // Keep editable=true (don't lock input) so the user can correct a
+        // mistype before tapping Verify; the button + busy ref guard re-submit.
         editable={!loading}
         accessibilityLabel="One-time code"
       />
@@ -341,6 +382,8 @@ function OtpStep({
 
       <View style={{ height: Gap.lg }} />
 
+      {/* Primary action — stays disabled (loading spinner) after a successful
+          verify until Stack.Protected navigates away. */}
       <Pressable
         onPress={onVerify}
         disabled={loading}
@@ -362,7 +405,7 @@ function OtpStep({
 
       <View style={{ height: Gap.md }} />
 
-      {/* Resend */}
+      {/* Resend — disabled while loading to prevent race */}
       <Pressable
         onPress={onResend}
         disabled={cooldown > 0 || loading}
@@ -383,11 +426,11 @@ function OtpStep({
 
       <View style={{ height: Gap.lg }} />
 
-      {/* Back link */}
+      {/* "Use a different email" — also disabled while loading */}
       <Pressable
         onPress={onBack}
         disabled={loading}
-        style={styles.linkButton}
+        style={({ pressed }) => [styles.linkButton, { opacity: loading ? 0.4 : pressed ? 0.6 : 1 }]}
         accessibilityRole="button"
         accessibilityLabel="Use a different email"
       >

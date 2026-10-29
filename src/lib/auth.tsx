@@ -4,6 +4,16 @@
  * Provides:
  *   { session, user, loading }
  *
+ * Fix (Phase 2.1):
+ *   - Don't call getSession() at all. onAuthStateChange fires synchronously
+ *     on the first call with the stored session (INITIAL_SESSION event), so
+ *     it is the single source of truth. Using both caused a race where
+ *     getSession() could finish with null and set loading=false before the
+ *     listener fired with the real session, leaving the user stuck on sign-in.
+ *   - All events (SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT, INITIAL_SESSION,
+ *     PASSWORD_RECOVERY, USER_UPDATED) are handled — session is updated for
+ *     every event, not filtered.
+ *
  * Also hooks into AppState so Supabase can pause/resume token-refresh
  * (required for React Native — avoids spurious 401s when foregrounding).
  *
@@ -30,7 +40,7 @@ import { supabase } from '@/lib/supabase';
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
-  /** True while we're waiting for the first getSession() response. */
+  /** True while we're waiting for the first INITIAL_SESSION event. */
   loading: boolean;
 }
 
@@ -48,21 +58,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const appState = useRef<AppStateStatus>(AppState.currentState as AppStateStatus);
 
   useEffect(() => {
-    // 1. Load the persisted session from AsyncStorage.
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
+    /**
+     * onAuthStateChange fires synchronously on mount with INITIAL_SESSION
+     * (the session restored from AsyncStorage). This is the only source of
+     * truth — we skip getSession() entirely to avoid the race condition where
+     * getSession() can resolve with null and set loading=false before the
+     * listener delivers the stored session.
+     */
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
+      // Update session for ALL events without filtering.
       setSession(s);
+      // INITIAL_SESSION fires first — after that we're no longer loading.
       setLoading(false);
     });
 
-    // 2. Subscribe to future auth state changes (sign-in, sign-out, token refresh).
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      // Once we get *any* auth event the initial load is definitely done.
-      setLoading(false);
-    });
-
-    // 3. Pause / resume auto-refresh when the app goes to background / foreground.
-    //    This is the standard Supabase React Native setup.
+    // Pause / resume auto-refresh when the app goes to background / foreground.
+    // This is the standard Supabase React Native setup.
     const appStateSub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
         supabase.auth.startAutoRefresh();
