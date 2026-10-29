@@ -1,45 +1,47 @@
 /**
- * Temporary EventView and EventCategory types, matching:
- *   spot_server/lib/src/events/event_view.spy.yaml
- *   spot_server/lib/src/events/event_category.spy.yaml
+ * EventView — flat camelCase mirror of the Supabase event_row composite type.
  *
- * TODO: Replace this file with the output of:
- *   npx supabase gen types typescript --project-id <id> > src/types/database.ts
- * and import generated types from there. Never hand-write DB types.
+ * DB enum `event_category`: "debate" | "book_reading" | "games" | "festive" | "other"
+ * DB enum `event_status`:   "open" | "cancelled"
+ *
+ * We store categories in camelCase in the UI (bookReading) and convert at the
+ * API boundary in src/lib/api.ts.
  */
 
-export type EventCategory =
-  | 'debate'
-  | 'bookReading'
-  | 'games'
-  | 'festive'
-  | 'other';
+import type { Enums } from './database';
 
-export type EventStatus = 'active' | 'cancelled';
+/** Raw DB category string — keep this type for use in api.ts. */
+export type DbEventCategory = Enums<'event_category'>; // 'debate' | 'book_reading' | 'games' | 'festive' | 'other'
 
-/** Mirrors the Event model exposed by the server. */
-export interface EventRecord {
-  id: string;
-  title: string;
-  category: EventCategory;
-  status: EventStatus;
-  hostName: string;
-  locationName: string;
-  /** UTC ISO-8601 string */
-  startsAt: string;
-  maxAttendees: number;
-}
+/** Raw DB status string. */
+export type DbEventStatus = Enums<'event_status'>; // 'open' | 'cancelled'
 
 /**
- * An event as seen by the signed-in user, with computed fields.
- * Mirrors event_view.spy.yaml.
+ * Flat, camelCase event view as used throughout the UI.
+ * All nullable DB fields become `| null` here.
  */
 export interface EventView {
-  event: EventRecord;
-  /** Distance from the point the user searched from, if one was given. */
+  id: string;
+  hostId: string;
+  hostName: string;
+  title: string;
+  description: string;
+  /** DB 'book_reading' → 'bookReading' in UI */
+  category: 'debate' | 'bookReading' | 'games' | 'festive' | 'other';
+  startsAt: string;
+  lat: number | null;
+  lng: number | null;
+  locationName: string;
+  capacity: number;
+  /** DB 'open' or 'cancelled' */
+  status: 'open' | 'cancelled';
+  createdAt: string;
   distanceKm: number | null;
   attendeeCount: number;
   spotsLeft: number;
   joinedByMe: boolean;
   hostedByMe: boolean;
 }
+
+/** UI-side category type (camelCase). Matches keys in CATEGORY_META. */
+export type EventCategory = EventView['category'];

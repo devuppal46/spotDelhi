@@ -1,6 +1,9 @@
 /**
- * Root layout — loads fonts, holds splash screen until ready,
- * wraps the app in QueryClientProvider.
+ * Root layout — loads fonts, waits for auth session, holds splash screen
+ * until BOTH are ready, then gates routes with Stack.Protected.
+ *
+ * Signed-out  → sign-in screen only.
+ * Signed-in   → (tabs) + event/[id].
  */
 
 import {
@@ -17,13 +20,17 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { AuthProvider, useSession } from '@/lib/auth';
 import { DarkColors, LightColors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-export default function RootLayout() {
+// ─── Inner layout (uses auth context) ────────────────────────────────────────
+
+function AppStack() {
+  const { session, loading: authLoading } = useSession();
   const colorScheme = useColorScheme();
   const colors = colorScheme === 'dark' ? DarkColors : LightColors;
 
@@ -35,24 +42,46 @@ export default function RootLayout() {
     Fraunces_600SemiBold,
   });
 
+  const ready = (fontsLoaded || !!fontError) && !authLoading;
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (ready) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [ready]);
 
-  if (!fontsLoaded && !fontError) {
+  if (!ready) {
+    // Keep splash visible — don't render anything.
     return null;
   }
 
   return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.surface },
+      }}
+    >
+      {/* Public route — always available */}
+      <Stack.Screen name="sign-in" />
+
+      {/* Protected routes — only when signed in */}
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="event/[id]" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
+
+export default function RootLayout() {
+  return (
     <QueryClientProvider client={queryClient}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.surface },
-        }}
-      />
+      <AuthProvider>
+        <AppStack />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -1,6 +1,9 @@
 /**
  * CategoryFilterBar — horizontal scrolling chip row.
  * "All" + 5 categories. Port of Flutter CategoryFilterBar widget.
+ *
+ * Fix (Phase 2): ScrollView flexGrow:0 prevents the bar from expanding
+ * vertically on Android. Each chip has a fixed height of 36.
  */
 
 import React from 'react';
@@ -29,7 +32,8 @@ export function CategoryFilterBar({ selected, onChanged, style }: CategoryFilter
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[styles.row, { paddingHorizontal: Gap.md }]}
-      style={style}
+      // Fix: prevents the ScrollView from taking up more vertical space than needed
+      style={[{ flexGrow: 0 }, style]}
     >
       {/* "All" chip */}
       <Chip
@@ -80,6 +84,7 @@ function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
     >
+      {/* Explicit fontSize + lineHeight prevents OS emoji scaling on Android */}
       <Text style={styles.emoji}>{emoji}</Text>
       <Text
         style={[
@@ -101,18 +106,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Gap.sm,
     paddingVertical: Gap.xs,
+    alignItems: 'center',
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'center',
     gap: Gap.xs,
+    height: 36,
     paddingHorizontal: 12,
-    paddingVertical: 8,
     borderRadius: Radius.full,
     borderWidth: 1,
   },
   emoji: {
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 20,
   },
   label: {
     fontSize: 14,

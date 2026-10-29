@@ -1,12 +1,14 @@
 /**
  * Home tab — Category filter, skeleton → event cards, "Browsing Delhi" banner.
+ *
+ * Phase 2: real data via useNearbyEvents (infinite scroll, 20km radius).
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Animated,
+  ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   SafeAreaView,
   StyleSheet,
@@ -16,88 +18,24 @@ import {
 
 import { CategoryFilterBar } from '@/components/CategoryFilterBar';
 import { EventCard } from '@/components/EventCard';
+import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
+import { useNearbyEvents } from '@/hooks/useEvents';
 import type { EventCategory } from '@/lib/categories';
+import { friendlyError } from '@/lib/format';
 import { resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
 import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
-// ─── Mock data (Phase 0) ──────────────────────────────────────────────────────
-
-const MOCK_EVENTS: EventView[] = [
-  {
-    event: {
-      id: '1',
-      title: 'CP Saturday Debate Club: AI & the future of work',
-      category: 'debate',
-      status: 'active',
-      hostName: 'Priya Sharma',
-      locationName: 'Starbucks, Connaught Place',
-      startsAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-      maxAttendees: 20,
-    },
-    distanceKm: 1.2,
-    attendeeCount: 14,
-    spotsLeft: 6,
-    joinedByMe: false,
-    hostedByMe: false,
-  },
-  {
-    event: {
-      id: '2',
-      title: 'Board Games Evening @ Hauz Khas',
-      category: 'games',
-      status: 'active',
-      hostName: 'Rohan Mehta',
-      locationName: 'The Lazy Dog Cafe, Hauz Khas Village',
-      startsAt: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString(),
-      maxAttendees: 12,
-    },
-    distanceKm: 5.4,
-    attendeeCount: 11,
-    spotsLeft: 1,
-    joinedByMe: true,
-    hostedByMe: false,
-  },
-  {
-    event: {
-      id: '3',
-      title: 'Diwali Mithai & Stories — share a sweet, share a tale',
-      category: 'festive',
-      status: 'active',
-      hostName: 'Ananya Gupta',
-      locationName: 'Lodhi Garden Amphitheatre',
-      startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-      maxAttendees: 50,
-    },
-    distanceKm: 3.1,
-    attendeeCount: 33,
-    spotsLeft: 17,
-    joinedByMe: false,
-    hostedByMe: false,
-  },
-  {
-    event: {
-      id: '4',
-      title: 'Book club: "The God of Small Things" — final session',
-      category: 'bookReading',
-      status: 'active',
-      hostName: 'you',
-      locationName: 'Kunzum Travel Cafe, Khan Market',
-      startsAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-      maxAttendees: 15,
-    },
-    distanceKm: 2.8,
-    attendeeCount: 9,
-    spotsLeft: 6,
-    joinedByMe: false,
-    hostedByMe: true,
-  },
-];
-
 // ─── Browsing banner ──────────────────────────────────────────────────────────
 
-function BrowsingBanner({ location }: { location: BrowseLocation | null }) {
+function BrowsingBanner({
+  location,
+  onRetry,
+}: {
+  location: BrowseLocation | null;
+  onRetry: () => void;
+}) {
   const { colors } = useTheme();
   if (!location) return null;
 
@@ -111,9 +49,27 @@ function BrowsingBanner({ location }: { location: BrowseLocation | null }) {
         {location.isFallback && location.reason && (
           <Text style={[styles.bannerSub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
             {location.reason} — showing Connaught Place
+            {'  '}
+            <Text
+              style={{ color: colors.accent, fontFamily: Fonts.bodyMedium }}
+              onPress={onRetry}
+            >
+              Retry
+            </Text>
           </Text>
         )}
       </View>
+    </View>
+  );
+}
+
+// ─── Footer spinner (infinite scroll) ────────────────────────────────────────
+
+function LoadMoreFooter() {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.footer}>
+      <ActivityIndicator color={colors.accent} />
     </View>
   );
 }
@@ -122,35 +78,66 @@ function BrowsingBanner({ location }: { location: BrowseLocation | null }) {
 
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const router = useRouter();
+
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | null>(null);
-  const [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<BrowseLocation | null>(null);
+  const [locationLoading, setLocationLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   // Resolve browse location once on mount.
   useEffect(() => {
-    resolveBrowseLocation().then(setLocation);
+    resolveBrowseLocation().then((loc) => {
+      setLocation(loc);
+      setLocationLoading(false);
+    });
   }, []);
 
-  // Fake 1-second skeleton delay.
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(t);
+  const retryLocation = useCallback(async () => {
+    setLocationLoading(true);
+    const loc = await resolveBrowseLocation();
+    setLocation(loc);
+    setLocationLoading(false);
   }, []);
+
+  // Only query once we have a location.
+  const lat = location?.lat ?? 28.6315;
+  const lng = location?.lng ?? 77.2167;
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useNearbyEvents(lat, lng, selectedCategory);
+
+  const events: EventView[] = data?.pages.flat() ?? [];
+
+  // ─── Pull to refresh ──────────────────────────────────────────────────────
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    setLoading(true);
     const loc = await resolveBrowseLocation();
     setLocation(loc);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
+    await refetch();
     setRefreshing(false);
-  }, []);
+  }, [refetch]);
 
-  const filtered = selectedCategory
-    ? MOCK_EVENTS.filter((v) => v.event.category === selectedCategory)
-    : MOCK_EVENTS;
+  // ─── Infinite scroll ──────────────────────────────────────────────────────
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage();
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  // ─── Render ───────────────────────────────────────────────────────────────
+
+  const showSkeletons = (isLoading || locationLoading) && events.length === 0;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
@@ -169,30 +156,49 @@ export default function HomeScreen() {
       />
 
       {/* ── Content ── */}
-      {loading ? (
+      {showSkeletons ? (
         <View style={styles.list}>
           {[0, 1, 2].map((i) => (
             <SkeletonCard key={i} />
           ))}
           <View style={{ height: Gap.md }} />
         </View>
+      ) : isError ? (
+        <MessageState
+          emoji="⚠️"
+          title="Couldn't load events"
+          message={friendlyError(error)}
+          actionLabel="Try again"
+          onAction={() => void refetch()}
+        />
       ) : (
         <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.event.id}
+          data={events}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={{ height: Gap.md }} />}
-          ListHeaderComponent={<BrowsingBanner location={location} />}
-          ListHeaderComponentStyle={{ marginBottom: filtered.length > 0 ? Gap.md : 0 }}
-          ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <Text style={[styles.emptyEmoji]}>🔍</Text>
-              <Text style={[styles.emptyText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-                No events in this category yet
-              </Text>
-            </View>
+          ListHeaderComponent={
+            <BrowsingBanner location={location} onRetry={retryLocation} />
           }
-          renderItem={({ item }) => <EventCard view={item} />}
+          ListHeaderComponentStyle={{ marginBottom: events.length > 0 ? Gap.md : 0 }}
+          ListEmptyComponent={
+            <MessageState
+              emoji="🔍"
+              title="No events nearby"
+              message={
+                selectedCategory
+                  ? 'No events in this category within 20 km.'
+                  : 'No upcoming events within 20 km of you.'
+              }
+            />
+          }
+          ListFooterComponent={isFetchingNextPage ? <LoadMoreFooter /> : undefined}
+          renderItem={({ item }) => (
+            <EventCard
+              view={item}
+              onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.id } })}
+            />
+          )}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -201,6 +207,8 @@ export default function HomeScreen() {
               colors={[colors.accent]}
             />
           }
+          onEndReached={handleEndReached}
+          onEndReachedThreshold={0.4}
         />
       )}
     </SafeAreaView>
@@ -246,16 +254,8 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 1,
   },
-  emptyWrap: {
+  footer: {
+    paddingVertical: Gap.md,
     alignItems: 'center',
-    paddingTop: Gap.xl,
-    gap: Gap.sm,
-  },
-  emptyEmoji: {
-    fontSize: 40,
-  },
-  emptyText: {
-    fontSize: 15,
-    lineHeight: 22,
   },
 });

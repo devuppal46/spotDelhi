@@ -1,13 +1,13 @@
 /**
- * Event categories — port of spot_flutter EventCategory enum + CategoryUi extension.
+ * Event categories — UI labels and emojis.
+ *
+ * DB stores 'book_reading'; the UI uses 'bookReading'.
+ * The mapping lives in src/lib/api.ts at the fetch boundary.
  */
 
-export type EventCategory =
-  | 'debate'
-  | 'bookReading'
-  | 'games'
-  | 'festive'
-  | 'other';
+import type { EventCategory } from '@/types/event';
+
+export type { EventCategory };
 
 export const ALL_CATEGORIES: EventCategory[] = [
   'debate',

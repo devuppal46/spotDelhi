@@ -1,6 +1,9 @@
 /**
  * Formatting utilities — port of spot_flutter/lib/util/format.dart.
  * All date/time output is in IST (UTC+5:30).
+ *
+ * EventView is now flat (Phase 2): fields like `status`, `spotsLeft` are
+ * top-level instead of nested under `.event`.
  */
 
 import type { EventView } from '@/types/event';
@@ -82,8 +85,9 @@ export function formatWhenLong(utcIso: string): string {
 
 // ─── Spots label ──────────────────────────────────────────────────────────────
 
+/** Works with the new flat EventView (Phase 2). */
 export function spotsLeftLabel(view: EventView): string {
-  if (view.event.status === 'cancelled') return 'Cancelled';
+  if (view.status === 'cancelled') return 'Cancelled';
   if (view.spotsLeft === 0) return 'Full';
   return view.spotsLeft === 1 ? '1 spot left' : `${view.spotsLeft} spots left`;
 }

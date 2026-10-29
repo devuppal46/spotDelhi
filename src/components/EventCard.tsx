@@ -1,6 +1,8 @@
 /**
  * EventCard — port of Flutter EventCard widget.
  * Shows category chip, title, host, time, distance, spots-left pill.
+ *
+ * Phase 2: EventView is now flat (no nested .event).
  */
 
 import React from 'react';
@@ -18,10 +20,9 @@ interface EventCardProps {
 
 export function EventCard({ view, onPress }: EventCardProps) {
   const { colors } = useTheme();
-  const e = view.event;
-  const isCancelled = e.status === 'cancelled';
+  const isCancelled = view.status === 'cancelled';
   const isFull = view.spotsLeft === 0;
-  const meta = CATEGORY_META[e.category];
+  const meta = CATEGORY_META[view.category];
   const spotsLabel = spotsLeftLabel(view);
   const spotsColor = isCancelled || isFull ? colors.error : colors.onSurfaceVariant;
 
@@ -75,14 +76,14 @@ export function EventCard({ view, onPress }: EventCardProps) {
         style={[styles.title, { color: colors.onSurface, fontFamily: Fonts.display }]}
         numberOfLines={2}
       >
-        {e.title}
+        {view.title}
       </Text>
 
       {/* ── Time ── */}
       <View style={[styles.metaRow, { marginTop: Gap.sm }]}>
         <Text style={styles.metaIcon}>🕐</Text>
         <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-          {formatWhen(e.startsAt)}
+          {formatWhen(view.startsAt)}
         </Text>
       </View>
 
@@ -93,7 +94,7 @@ export function EventCard({ view, onPress }: EventCardProps) {
           style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
           numberOfLines={1}
         >
-          {e.locationName}
+          {view.locationName}
         </Text>
       </View>
 
@@ -103,7 +104,7 @@ export function EventCard({ view, onPress }: EventCardProps) {
           style={[styles.hostText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
           numberOfLines={1}
         >
-          Hosted by {view.hostedByMe ? 'you' : e.hostName}
+          Hosted by {view.hostedByMe ? 'you' : view.hostName}
         </Text>
         <View
           style={[
