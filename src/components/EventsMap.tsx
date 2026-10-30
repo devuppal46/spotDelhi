@@ -1,0 +1,121 @@
+/**
+ * EventsMap — map version of the Home feed.
+ * Gets the same events the list shows (no extra fetch). One Marker per event;
+ * tapping a marker shows that event's card at the bottom, tapping the card
+ * opens the detail screen.
+ */
+
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+
+import { EventCard } from '@/components/EventCard';
+import { CATEGORY_META } from '@/lib/categories';
+import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import type { EventView } from '@/types/event';
+
+interface EventsMapProps {
+  events: EventView[];
+  center: { lat: number; lng: number };
+  showsUserLocation?: boolean;
+  onOpenEvent: (id: string) => void;
+}
+
+const DELTA = 0.12; // ~13 km view, roughly the feed radius around you
+
+export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: EventsMapProps) {
+  const { colors } = useTheme();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const withCoords = useMemo(
+    () => events.filter((e): e is EventView & { lat: number; lng: number } => e.lat != null && e.lng != null),
+    [events],
+  );
+  // If the filter changes and the selected event is gone, hide the card.
+  const selected = withCoords.find((e) => e.id === selectedId) ?? null;
+
+  return (
+    <View style={styles.wrap}>
+      <MapView
+        style={StyleSheet.absoluteFill}
+        initialRegion={{
+          latitude: center.lat,
+          longitude: center.lng,
+          latitudeDelta: DELTA,
+          longitudeDelta: DELTA,
+        }}
+        showsUserLocation={showsUserLocation}
+        toolbarEnabled={false}
+        onPress={() => setSelectedId(null)}
+      >
+        {withCoords.map((e) => (
+          <Marker
+            key={e.id}
+            coordinate={{ latitude: e.lat, longitude: e.lng }}
+            title={`${CATEGORY_META[e.category].emoji} ${e.title}`}
+            pinColor={colors.accent}
+            onPress={(ev) => {
+              ev.stopPropagation();
+              setSelectedId(e.id);
+            }}
+          />
+        ))}
+      </MapView>
+
+      {withCoords.length === 0 && (
+        <View style={[styles.emptyPill, { backgroundColor: colors.card, borderColor: colors.outlineVariant }]}>
+          <Text style={[styles.emptyText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
+            No events nearby to show on the map
+          </Text>
+        </View>
+      )}
+
+      {selected && (
+        <View style={styles.cardWrap}>
+          <EventCard view={selected} onPress={() => onOpenEvent(selected.id)} />
+          <Pressable
+            onPress={() => setSelectedId(null)}
+            style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.outlineVariant }]}
+            accessibilityRole="button"
+            accessibilityLabel="Close event card"
+            hitSlop={8}
+          >
+            <Text style={[styles.closeText, { color: colors.onSurfaceVariant }]}>✕</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1 },
+  emptyPill: {
+    position: 'absolute',
+    top: Gap.md,
+    alignSelf: 'center',
+    paddingHorizontal: Gap.md,
+    paddingVertical: Gap.sm,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  emptyText: { fontSize: 13, lineHeight: 18 },
+  cardWrap: {
+    position: 'absolute',
+    left: Gap.md,
+    right: Gap.md,
+    bottom: Gap.md,
+  },
+  closeBtn: {
+    position: 'absolute',
+    top: -Gap.sm,
+    right: -Gap.xs,
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeText: { fontSize: 13, lineHeight: 16 },
+});

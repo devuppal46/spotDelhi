@@ -2,6 +2,8 @@
  * Home tab — Category filter, skeleton → event cards, "Browsing Delhi" banner.
  *
  * Phase 2: real data via useNearbyEvents (infinite scroll, 20km radius).
+ * Phase 3: List / Map toggle. The map reuses the same query data and
+ * category filter (no second fetch).
  */
 
 import { useRouter } from 'expo-router';
@@ -9,6 +11,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   RefreshControl,
   SafeAreaView,
   StyleSheet,
@@ -18,12 +21,13 @@ import {
 
 import { CategoryFilterBar } from '@/components/CategoryFilterBar';
 import { EventCard } from '@/components/EventCard';
+import { EventsMap } from '@/components/EventsMap';
 import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useNearbyEvents } from '@/hooks/useEvents';
 import type { EventCategory } from '@/lib/categories';
 import { friendlyError } from '@/lib/format';
-import { resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
+import { CONNAUGHT_PLACE, resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
 import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
@@ -84,6 +88,7 @@ export default function HomeScreen() {
   const [location, setLocation] = useState<BrowseLocation | null>(null);
   const [locationLoading, setLocationLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [view, setView] = useState<'list' | 'map'>('list');
 
   // Resolve browse location once on mount.
   useEffect(() => {
@@ -100,9 +105,9 @@ export default function HomeScreen() {
     setLocationLoading(false);
   }, []);
 
-  // Only query once we have a location.
-  const lat = location?.lat ?? 28.6315;
-  const lng = location?.lng ?? 77.2167;
+  // Only query once we have a location (avoids a wasted Connaught Place fetch).
+  const lat = location?.lat ?? CONNAUGHT_PLACE.lat;
+  const lng = location?.lng ?? CONNAUGHT_PLACE.lng;
 
   const {
     data,
@@ -113,7 +118,7 @@ export default function HomeScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useNearbyEvents(lat, lng, selectedCategory);
+  } = useNearbyEvents(lat, lng, selectedCategory, !!location);
 
   const events: EventView[] = data?.pages.flat() ?? [];
 
@@ -137,7 +142,11 @@ export default function HomeScreen() {
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  const showSkeletons = (isLoading || locationLoading) && events.length === 0;
+  const showSkeletons = (isLoading || locationLoading || !location) && events.length === 0;
+  const openEvent = useCallback(
+    (id: string) => router.push({ pathname: '/event/[id]', params: { id } }),
+    [router],
+  );
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
@@ -146,6 +155,33 @@ export default function HomeScreen() {
         <Text style={[styles.wordmark, { color: colors.accent, fontFamily: Fonts.display }]}>
           spot
         </Text>
+        <View style={[styles.toggle, { backgroundColor: colors.card, borderColor: colors.outlineVariant }]}>
+          {(['list', 'map'] as const).map((v) => {
+            const active = view === v;
+            return (
+              <Pressable
+                key={v}
+                onPress={() => setView(v)}
+                style={[styles.toggleBtn, active && { backgroundColor: colors.accent }]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={v === 'list' ? 'List view' : 'Map view'}
+              >
+                <Text
+                  style={[
+                    styles.toggleText,
+                    {
+                      color: active ? colors.onAccent : colors.onSurface,
+                      fontFamily: active ? Fonts.bodySemiBold : Fonts.bodyMedium,
+                    },
+                  ]}
+                >
+                  {v === 'list' ? 'List' : 'Map'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {/* ── Category filter ── */}
@@ -171,6 +207,15 @@ export default function HomeScreen() {
           actionLabel="Try again"
           onAction={() => void refetch()}
         />
+      ) : view === 'map' ? (
+        <View style={styles.mapArea}>
+          <EventsMap
+            events={events}
+            center={{ lat, lng }}
+            showsUserLocation={!!location && !location.isFallback}
+            onOpenEvent={openEvent}
+          />
+        </View>
       ) : (
         <FlatList
           data={events}
@@ -196,7 +241,7 @@ export default function HomeScreen() {
           renderItem={({ item }) => (
             <EventCard
               view={item}
-              onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.id } })}
+              onPress={() => openEvent(item.id)}
             />
           )}
           refreshControl={
@@ -220,6 +265,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: Gap.md,
     paddingTop: Gap.md,
     paddingBottom: Gap.sm,
@@ -253,6 +301,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     marginTop: 1,
+  },
+  toggle: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  toggleBtn: {
+    paddingHorizontal: 14,
+    height: 30,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleText: {
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  mapArea: {
+    flex: 1,
+    marginTop: Gap.sm,
   },
   footer: {
     paddingVertical: Gap.md,

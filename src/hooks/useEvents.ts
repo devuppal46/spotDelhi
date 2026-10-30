@@ -2,7 +2,9 @@
  * TanStack Query hooks for event data.
  *
  * Query key factory keeps keys consistent across hooks so
- * invalidation in mutations hits the right caches.
+ * invalidation in mutations hits the right caches. Every key starts with
+ * 'events', so invalidating `eventKeys.all` refreshes feed, detail,
+ * my-events and attendees in one go.
  */
 
 import {
@@ -10,13 +12,20 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 
 import {
+  cancelEvent,
+  createEvent,
+  getAttendees,
   getEvent,
+  getHostingEvents,
+  getJoinedEvents,
   getNearbyEvents,
   joinEvent,
   leaveEvent,
+  type CreateEventArgs,
 } from '@/lib/api';
 import type { EventView } from '@/types/event';
 
@@ -26,13 +35,29 @@ export const eventKeys = {
   /** All event-related queries. */
   all: ['events'] as const,
   /** Nearby feed queries. */
+  nearbyAll: ['events', 'nearby'] as const,
   nearby: (lat: number, lng: number, category: EventView['category'] | null) =>
     ['events', 'nearby', lat, lng, category] as const,
   /** Single event detail. */
   detail: (id: string) => ['events', 'detail', id] as const,
-  /** My events list. */
+  /** My events lists (hosting + joined). */
   myEvents: () => ['events', 'myEvents'] as const,
+  hosting: () => ['events', 'myEvents', 'hosting'] as const,
+  joined: () => ['events', 'myEvents', 'joined'] as const,
+  /** Host-only attendee list. */
+  attendees: (id: string) => ['events', 'attendees', id] as const,
 };
+
+/** Refreshes feed, detail, my-events and attendees after any mutation. */
+function invalidateEventQueries(queryClient: QueryClient, updated?: EventView) {
+  if (updated) {
+    queryClient.setQueryData(eventKeys.detail(updated.id), (old: EventView | undefined) =>
+      // Keep the distance from the old value; mutation RPCs don't return it.
+      old ? { ...updated, distanceKm: old.distanceKm } : updated,
+    );
+  }
+  void queryClient.invalidateQueries({ queryKey: eventKeys.all });
+}
 
 // ─── useNearbyEvents ──────────────────────────────────────────────────────────
 
@@ -46,6 +71,7 @@ export function useNearbyEvents(
   lat: number,
   lng: number,
   category: EventView['category'] | null,
+  enabled = true,
 ) {
   return useInfiniteQuery({
     queryKey: eventKeys.nearby(lat, lng, category),
@@ -57,11 +83,26 @@ export function useNearbyEvents(
       return allPages.length * PAGE_SIZE;
     },
     staleTime: 60_000, // 1 min — events don't change that fast
-    enabled: true,
+    enabled,
   });
 }
 
 // ─── useEvent ─────────────────────────────────────────────────────────────────
+
+/** Finds an event in any cached list (feed pages or my-events arrays). */
+function findCachedEvent(queryClient: QueryClient, id: string): EventView | undefined {
+  for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: eventKeys.all })) {
+    let list: EventView[] = [];
+    if (Array.isArray(data)) {
+      list = data as EventView[];
+    } else if (data && typeof data === 'object' && 'pages' in data) {
+      list = ((data as { pages: EventView[][] }).pages ?? []).flat();
+    }
+    const hit = list.find((e) => e && typeof e === 'object' && 'id' in e && e.id === id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
 
 /**
  * Single-event detail query.
@@ -73,45 +114,71 @@ export function useEvent(id: string, lat?: number, lng?: number) {
   return useQuery({
     queryKey: eventKeys.detail(id),
     queryFn: () => getEvent(id, lat, lng),
-    placeholderData: () => {
-      // Search all nearby pages for a cached match.
-      const cached = queryClient
-        .getQueriesData<{ pages: EventView[][] }>({ queryKey: eventKeys.all })
-        .flatMap(([, data]) => data?.pages?.flat() ?? [])
-        .find((e) => e.id === id);
-      return cached;
-    },
+    placeholderData: () => findCachedEvent(queryClient, id),
+    staleTime: 30_000,
+    enabled: !!id,
+  });
+}
+
+// ─── My events ────────────────────────────────────────────────────────────────
+
+export function useHostingEvents() {
+  return useQuery({
+    queryKey: eventKeys.hosting(),
+    queryFn: getHostingEvents,
     staleTime: 30_000,
   });
 }
 
-// ─── useJoinEvent ─────────────────────────────────────────────────────────────
-
-export function useJoinEvent() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (eventId: string) => joinEvent(eventId),
-    onSuccess: (_data, eventId) => {
-      // Invalidate everything: feed, detail, my events.
-      void queryClient.invalidateQueries({ queryKey: eventKeys.all });
-      void queryClient.invalidateQueries({ queryKey: eventKeys.detail(eventId) });
-      void queryClient.invalidateQueries({ queryKey: eventKeys.myEvents() });
-    },
+export function useJoinedEvents() {
+  return useQuery({
+    queryKey: eventKeys.joined(),
+    queryFn: getJoinedEvents,
+    staleTime: 30_000,
   });
 }
 
-// ─── useLeaveEvent ────────────────────────────────────────────────────────────
+// ─── useAttendees (host only) ────────────────────────────────────────────────
+
+export function useAttendees(eventId: string, enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.attendees(eventId),
+    queryFn: () => getAttendees(eventId),
+    enabled: enabled && !!eventId,
+    staleTime: 15_000,
+  });
+}
+
+// ─── Mutations ────────────────────────────────────────────────────────────────
+
+export function useJoinEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) => joinEvent(eventId),
+    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+  });
+}
 
 export function useLeaveEvent() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (eventId: string) => leaveEvent(eventId),
-    onSuccess: (_data, eventId) => {
-      void queryClient.invalidateQueries({ queryKey: eventKeys.all });
-      void queryClient.invalidateQueries({ queryKey: eventKeys.detail(eventId) });
-      void queryClient.invalidateQueries({ queryKey: eventKeys.myEvents() });
-    },
+    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+  });
+}
+
+export function useCreateEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: CreateEventArgs) => createEvent(args),
+    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+  });
+}
+
+export function useCancelEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) => cancelEvent(eventId),
+    onSuccess: (data) => invalidateEventQueries(queryClient, data),
   });
 }

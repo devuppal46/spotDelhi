@@ -1,5 +1,5 @@
 /**
- * API layer — the ONLY file that calls supabase.rpc().
+ * API layer — the ONLY file that calls supabase.rpc() / supabase.from().
  *
  * All functions map snake_case DB rows → camelCase EventView.
  * Errors are re-thrown so friendlyError() can surface the Postgres message.
@@ -181,4 +181,25 @@ export async function createEvent(args: CreateEventArgs): Promise<EventView> {
   });
   if (error) throw error;
   return rowToView(data as DbRow);
+}
+
+// ─── profiles (table, not RPC) ────────────────────────────────────────────────
+// RLS allows authenticated users to read all profiles and update only their own.
+
+export async function getMyDisplayName(userId: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('display_name')
+    .eq('id', userId)
+    .single();
+  if (error) throw error;
+  return data?.display_name ?? '';
+}
+
+export async function updateMyDisplayName(userId: string, displayName: string): Promise<void> {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ display_name: displayName })
+    .eq('id', userId);
+  if (error) throw error;
 }

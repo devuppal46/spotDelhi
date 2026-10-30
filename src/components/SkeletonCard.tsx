@@ -9,7 +9,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { Gap, Radius, useTheme } from '@/lib/theme';
 
 export function SkeletonCard() {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const shimmer = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function SkeletonCard() {
     outputRange: [0.4, 0.85],
   });
 
-  const baseColor = dark ? '#3A3530' : '#E8E1D8';
+  const baseColor = colors.skeleton;
 
   function Bar({ width, height }: { width: number | `${number}%`; height: number }) {
     return (

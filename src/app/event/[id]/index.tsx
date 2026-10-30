@@ -1,14 +1,14 @@
 /**
  * Event detail screen — shows full event info + join/leave action.
  *
- * Route: /event/[id]
+ * Route: /event/[id]  (file: event/[id]/index.tsx; host tools at event/[id]/manage)
  * Uses useEvent() with placeholderData from the list cache for instant display.
  *
  * Button states:
  *  - "Join"          → not joined, not host, not full, status=open, future
  *  - "Leave"         → joined and event hasn't started
  *  - "Event full"    → full and not joined (disabled)
- *  - "You're hosting"→ hostedByMe (disabled + Manage button TODO)
+ *  - "You're hosting"→ hostedByMe (disabled) + Manage button → /event/[id]/manage
  *  - "Cancelled"     → status=cancelled (disabled)
  *  - "Event ended"   → starts_at <= now (disabled)
  */
@@ -81,7 +81,11 @@ export default function EventDetailScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
       <BackButton colors={colors} onPress={() => router.back()} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <EventDetail event={event} colors={colors} />
+        <EventDetail
+          event={event}
+          colors={colors}
+          onManage={() => router.push({ pathname: '/event/[id]/manage', params: { id: event.id } })}
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -116,9 +120,11 @@ function BackButton({
 function EventDetail({
   event,
   colors,
+  onManage,
 }: {
   event: EventView;
   colors: ReturnType<typeof useTheme>['colors'];
+  onManage: () => void;
 }) {
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -273,19 +279,19 @@ function EventDetail({
         onLeave={handleLeave}
       />
 
-      {/* ── Manage button (host only, disabled) ── */}
+      {/* ── Manage button (host only) ── */}
       {event.hostedByMe && (
         <Pressable
-          disabled
-          style={[
+          onPress={onManage}
+          style={({ pressed }) => [
             styles.manageBtn,
-            { borderColor: colors.outlineVariant, opacity: 0.5 },
+            { borderColor: colors.accent, opacity: pressed ? 0.7 : 1 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Manage event (coming soon)"
+          accessibilityLabel="Manage event"
         >
-          <Text style={[styles.manageBtnText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-            Manage  {/* TODO: navigate to manage screen */}
+          <Text style={[styles.manageBtnText, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
+            Manage
           </Text>
         </Pressable>
       )}

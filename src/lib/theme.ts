@@ -56,6 +56,8 @@ export interface SpotColors {
   onSurfaceVariant: string;
   outlineVariant: string;
   error: string;
+  /** Placeholder bars in SkeletonCard. */
+  skeleton: string;
 }
 
 export const LightColors: SpotColors = {
@@ -67,6 +69,7 @@ export const LightColors: SpotColors = {
   onSurfaceVariant: '#6B5E4E',
   outlineVariant: '#D9CFC4',
   error: '#BA1A1A',
+  skeleton: '#E8E1D8',
 };
 
 export const DarkColors: SpotColors = {
@@ -78,6 +81,7 @@ export const DarkColors: SpotColors = {
   onSurfaceVariant: '#A49282',
   outlineVariant: '#4A4036',
   error: '#FFB4AB',
+  skeleton: '#3A3530',
 };
 
 // ─── useTheme hook ────────────────────────────────────────────────────────────

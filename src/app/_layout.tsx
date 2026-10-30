@@ -3,7 +3,7 @@
  * until BOTH are ready, then gates routes with Stack.Protected.
  *
  * Signed-out  → sign-in screen only.
- * Signed-in   → (tabs) + event/[id].
+ * Signed-in   → (tabs), event/[id], event/[id]/manage, location-picker (modal).
  */
 
 import {
@@ -68,7 +68,12 @@ function AppStack() {
       {/* Protected routes — only when signed in */}
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="event/[id]" />
+        <Stack.Screen name="event/[id]/index" />
+        <Stack.Screen name="event/[id]/manage" />
+        <Stack.Screen
+          name="location-picker"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
       </Stack.Protected>
     </Stack>
   );

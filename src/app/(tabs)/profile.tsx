@@ -1,9 +1,8 @@
 /**
  * Profile tab — display name, email, edit display name, sign out.
  *
- * Phase 2: reads session from AuthProvider, updates profiles table via
- * supabase.from().update() (this is NOT an RPC, so it lives here, not in api.ts —
- * the rule is that supabase.rpc() calls go in api.ts).
+ * Reads session from AuthProvider. Profile reads/writes go through
+ * useDisplayName / useUpdateDisplayName (src/hooks/useProfile.ts → api.ts).
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -20,6 +19,9 @@ import {
   View,
 } from 'react-native';
 
+import { useQueryClient } from '@tanstack/react-query';
+
+import { useDisplayName, useUpdateDisplayName } from '@/hooks/useProfile';
 import { useSession } from '@/lib/auth';
 import { friendlyError } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -35,31 +37,19 @@ const MAX_NAME_LEN = 40;
 export default function ProfileScreen() {
   const { colors } = useTheme();
   const { user } = useSession();
+  const queryClient = useQueryClient();
 
-  const [displayName, setDisplayName] = useState('');
+  const profile = useDisplayName(user?.id);
+  const updateName = useUpdateDisplayName(user?.id);
+  const displayName = profile.data ?? '';
+  const loadingProfile = profile.isLoading;
+  const saving = updateName.isPending;
+
   const [editName, setEditName] = useState('');
   const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [loadingProfile, setLoadingProfile] = useState(true);
 
   const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
-
-  // Load the profile row once.
-  useEffect(() => {
-    if (!user) return;
-    supabase
-      .from('profiles')
-      .select('display_name')
-      .eq('id', user.id)
-      .single()
-      .then(({ data, error }) => {
-        if (!error && data?.display_name) {
-          setDisplayName(data.display_name as string);
-        }
-        setLoadingProfile(false);
-      });
-  }, [user]);
 
   // Focus input when entering edit mode.
   useEffect(() => {
@@ -72,24 +62,18 @@ export default function ProfileScreen() {
   // ─── Handlers ──────────────────────────────────────────────────────────────
 
   const handleSave = async () => {
-    if (!user) return;
+    if (!user || saving) return;
     const trimmed = editName.trim();
     if (trimmed.length < MIN_NAME_LEN || trimmed.length > MAX_NAME_LEN) {
       setSaveError(`Name must be ${MIN_NAME_LEN}–${MAX_NAME_LEN} characters.`);
       return;
     }
-    setSaving(true);
     setSaveError(null);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ display_name: trimmed })
-      .eq('id', user.id);
-    setSaving(false);
-    if (error) {
-      setSaveError(friendlyError(error));
-    } else {
-      setDisplayName(trimmed);
+    try {
+      await updateName.mutateAsync(trimmed);
       setEditing(false);
+    } catch (e) {
+      setSaveError(friendlyError(e));
     }
   };
 
@@ -104,7 +88,11 @@ export default function ProfileScreen() {
       {
         text: 'Sign out',
         style: 'destructive',
-        onPress: () => void supabase.auth.signOut(),
+        onPress: async () => {
+          await supabase.auth.signOut();
+          // Drop cached data so the next account never sees this one's events.
+          queryClient.clear();
+        },
       },
     ]);
   };
@@ -142,6 +130,17 @@ export default function ProfileScreen() {
 
             {loadingProfile ? (
               <ActivityIndicator color={colors.accent} style={{ marginTop: Gap.sm }} />
+            ) : profile.isError && !editing ? (
+              <View style={styles.nameRow}>
+                <Text style={[styles.nameText, { color: colors.error, fontFamily: Fonts.body }]}>
+                  {friendlyError(profile.error)}
+                </Text>
+                <Pressable onPress={() => void profile.refetch()} accessibilityRole="button">
+                  <Text style={[styles.editLink, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}>
+                    Retry
+                  </Text>
+                </Pressable>
+              </View>
             ) : editing ? (
               <>
                 <TextInput
