@@ -72,6 +72,48 @@ export type Database = {
           },
         ]
       }
+      event_reports: {
+        Row: {
+          created_at: string
+          details: string
+          event_id: string
+          id: string
+          reason: string
+          reporter_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string
+          event_id: string
+          id?: string
+          reason: string
+          reporter_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          event_id?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_reports_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           capacity: number
@@ -80,6 +122,7 @@ export type Database = {
           description: string
           host_id: string
           id: string
+          is_hidden: boolean
           lat: number | null
           lng: number | null
           location: unknown
@@ -95,6 +138,7 @@ export type Database = {
           description?: string
           host_id: string
           id?: string
+          is_hidden?: boolean
           lat?: number | null
           lng?: number | null
           location: unknown
@@ -110,6 +154,7 @@ export type Database = {
           description?: string
           host_id?: string
           id?: string
+          is_hidden?: boolean
           lat?: number | null
           lng?: number | null
           location?: unknown
@@ -146,11 +191,45 @@ export type Database = {
         }
         Relationships: []
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      _blocked_pair: { Args: { p_a: string; p_b: string }; Returns: boolean }
       _build_event_rows: {
         Args: {
           p_caller_id: string
@@ -166,6 +245,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      block_user: { Args: { p_blocked_id: string }; Returns: undefined }
       cancel_event: {
         Args: { p_event_id: string }
         Returns: Database["public"]["CompositeTypes"]["event_row"]
@@ -195,10 +275,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_account: { Args: never; Returns: undefined }
       get_attendees: {
         Args: { p_event_id: string }
         Returns: {
           joined_at: string
+          name: string
+          user_id: string
+        }[]
+      }
+      get_blocked_users: {
+        Args: never
+        Returns: {
+          blocked_at: string
           name: string
           user_id: string
         }[]
@@ -270,6 +359,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      report_event: {
+        Args: { p_details?: string; p_event_id: string; p_reason: string }
+        Returns: undefined
+      }
+      unblock_user: { Args: { p_blocked_id: string }; Returns: undefined }
     }
     Enums: {
       event_category: "debate" | "book_reading" | "games" | "festive" | "other"

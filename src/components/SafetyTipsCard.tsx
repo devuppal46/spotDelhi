@@ -50,7 +50,7 @@ export async function checkShowSafetyTips(
 
 const TIPS = [
   { emoji: '🏙️', text: 'Meet in public places like cafés, parks, or libraries.' },
-  { emoji: '📲', text: 'Tell a friend where you're going and who you'll be with.' },
+  { emoji: '📲', text: "Tell a friend where you're going and who you'll be with." },
   { emoji: '🤝', text: 'Trust your gut — leave if something feels off.' },
   { emoji: '🚩', text: 'Report anything unsafe using the overflow menu on any event.' },
 ];

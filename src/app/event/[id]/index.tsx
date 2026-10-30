@@ -21,6 +21,7 @@ import {
   ActionSheetIOS,
   ActivityIndicator,
   Alert,
+  Modal,
   Platform,
   Pressable,
   SafeAreaView,
@@ -273,105 +274,107 @@ function ReportModal({
   onCancel,
 }: ReportModalProps) {
   return (
-    <View
-      style={[
-        StyleSheet.absoluteFillObject,
-        styles.reportOverlay,
-      ]}
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
     >
-      <View style={[styles.reportSheet, { backgroundColor: colors.card }]}>
-        <Text style={[styles.reportTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-          Report event
-        </Text>
-        <Text style={[styles.reportSubtitle, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-          Why are you reporting this event?
-        </Text>
+      <View style={styles.reportOverlay}>
+        <View style={[styles.reportSheet, { backgroundColor: colors.card }]}>
+          <Text style={[styles.reportTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+            Report event
+          </Text>
+          <Text style={[styles.reportSubtitle, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+            Why are you reporting this event?
+          </Text>
 
-        {REPORT_REASONS.map((r) => (
-          <Pressable
-            key={r.value}
-            onPress={() => onSelectReason(r.value)}
-            style={({ pressed }) => [
-              styles.reasonRow,
-              {
-                borderColor:
-                  selectedReason === r.value ? colors.accent : colors.outlineVariant,
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selectedReason === r.value }}
-          >
-            <View
-              style={[
-                styles.radio,
+          {REPORT_REASONS.map((r) => (
+            <Pressable
+              key={r.value}
+              onPress={() => onSelectReason(r.value)}
+              style={({ pressed }) => [
+                styles.reasonRow,
                 {
                   borderColor:
                     selectedReason === r.value ? colors.accent : colors.outlineVariant,
+                  opacity: pressed ? 0.7 : 1,
                 },
               ]}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selectedReason === r.value }}
             >
-              {selectedReason === r.value && (
-                <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
-              )}
-            </View>
-            <Text style={[styles.reasonLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-              {r.label}
-            </Text>
-          </Pressable>
-        ))}
-
-        <TextInput
-          value={details}
-          onChangeText={onChangeDetails}
-          placeholder="Additional details (optional)"
-          placeholderTextColor={colors.onSurfaceVariant}
-          multiline
-          maxLength={500}
-          style={[
-            styles.detailsInput,
-            { color: colors.onSurface, borderColor: colors.outlineVariant, fontFamily: Fonts.body },
-          ]}
-        />
-
-        {!!error && (
-          <Text style={[styles.reportError, { color: colors.error, fontFamily: Fonts.body }]}>
-            {error}
-          </Text>
-        )}
-
-        <View style={styles.reportActions}>
-          <Pressable
-            onPress={onCancel}
-            disabled={submitting}
-            style={({ pressed }) => [
-              styles.reportCancelBtn,
-              { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 },
-            ]}
-          >
-            <Text style={[styles.reportCancelText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-              Cancel
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={onSubmit}
-            disabled={submitting}
-            style={({ pressed }) => [
-              styles.reportSubmitBtn,
-              { backgroundColor: colors.accent, opacity: submitting || pressed ? 0.7 : 1 },
-            ]}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.onAccent} />
-            ) : (
-              <Text style={[styles.reportSubmitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-                Submit
+              <View
+                style={[
+                  styles.radio,
+                  {
+                    borderColor:
+                      selectedReason === r.value ? colors.accent : colors.outlineVariant,
+                  },
+                ]}
+              >
+                {selectedReason === r.value && (
+                  <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
+                )}
+              </View>
+              <Text style={[styles.reasonLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
+                {r.label}
               </Text>
-            )}
-          </Pressable>
+            </Pressable>
+          ))}
+
+          <TextInput
+            value={details}
+            onChangeText={onChangeDetails}
+            placeholder="Additional details (optional)"
+            placeholderTextColor={colors.onSurfaceVariant}
+            multiline
+            maxLength={500}
+            style={[
+              styles.detailsInput,
+              { color: colors.onSurface, borderColor: colors.outlineVariant, fontFamily: Fonts.body },
+            ]}
+          />
+
+          {!!error && (
+            <Text style={[styles.reportError, { color: colors.error, fontFamily: Fonts.body }]}>
+              {error}
+            </Text>
+          )}
+
+          <View style={styles.reportActions}>
+            <Pressable
+              onPress={onCancel}
+              disabled={submitting}
+              style={({ pressed }) => [
+                styles.reportCancelBtn,
+                { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 },
+              ]}
+            >
+              <Text style={[styles.reportCancelText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
+                Cancel
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={onSubmit}
+              disabled={submitting}
+              style={({ pressed }) => [
+                styles.reportSubmitBtn,
+                { backgroundColor: colors.accent, opacity: submitting || pressed ? 0.7 : 1 },
+              ]}
+            >
+              {submitting ? (
+                <ActivityIndicator color={colors.onAccent} />
+              ) : (
+                <Text style={[styles.reportSubmitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
+                  Submit
+                </Text>
+              )}
+            </Pressable>
+          </View>
         </View>
       </View>
-    </View>
+    </Modal>
   );
 }
 
@@ -758,9 +761,9 @@ const styles = StyleSheet.create({
   },
   // Report modal styles
   reportOverlay: {
+    flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'flex-end',
-    zIndex: 100,
   },
   reportSheet: {
     borderTopLeftRadius: Radius.lg,

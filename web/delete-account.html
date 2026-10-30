@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delete Your Account — {{APP_NAME}}</title>
+  <style>
+    :root {
+      --bg: #FBF8F3;
+      --card: #FFFFFF;
+      --text: #1C1B1B;
+      --muted: #6B5E4E;
+      --border: #D9CFC4;
+      --accent: #E4572E;
+      --error: #BA1A1A;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16130F;
+        --card: #221E19;
+        --text: #EDE0D4;
+        --muted: #A49282;
+        --border: #4A4036;
+        --accent: #E4572E;
+        --error: #FFB4AB;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 680px;
+      width: 100%;
+      margin: 40px auto;
+    }
+    header {
+      margin-bottom: 32px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+    p.subtitle {
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .card h2 {
+      font-size: 20px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    p, ol {
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    ol {
+      padding-left: 24px;
+    }
+    li {
+      margin-bottom: 10px;
+    }
+    code {
+      background: rgba(228, 87, 46, 0.1);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .warning {
+      background: rgba(186, 26, 26, 0.08);
+      border: 1px solid var(--error);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--text);
+      font-size: 14px;
+      margin-top: 16px;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Delete Your {{APP_NAME}} Account</h1>
+      <p class="subtitle">We make it simple to permanently delete your account and all associated personal data.</p>
+    </header>
+
+    <div class="card">
+      <h2>Method 1: In the App (Instant)</h2>
+      <ol>
+        <li>Open the <strong>{{APP_NAME}}</strong> app on your device.</li>
+        <li>Tap the <strong>Profile</strong> tab in the bottom navigation bar.</li>
+        <li>Scroll down to the <strong>Settings & Safety</strong> section and tap <strong>Delete account</strong>.</li>
+        <li>Type <code>DELETE</code> in the confirmation prompt to verify your intention.</li>
+        <li>Tap <strong>Permanently delete</strong>. Your account, profile, events, and RSVP records are wiped immediately.</li>
+      </ol>
+      <div class="warning">
+        <strong>Warning:</strong> Deletion is immediate and irreversible. Once deleted, your account cannot be recovered.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Method 2: Request Deletion by Email</h2>
+      <p>If you have uninstalled the app or cannot access your account, you can request manual deletion:</p>
+      <ol>
+        <li>Send an email to <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</li>
+        <li>Use the subject line: <code>Account Deletion Request - {{APP_NAME}}</code>.</li>
+        <li>Send the email from the exact email address used to sign in to {{APP_NAME}}.</li>
+      </ol>
+      <p>Our team will process your request and permanently delete your account and associated records within 7 business days, followed by a confirmation email.</p>
+    </div>
+
+    <div class="card">
+      <h2>What Data is Deleted?</h2>
+      <p>Upon deletion, the following data is permanently purged from our servers:</p>
+      <ul style="padding-left: 24px; color: var(--muted);">
+        <li style="margin-bottom: 6px;">Your login identity and authentication records.</li>
+        <li style="margin-bottom: 6px;">Your profile details and display name.</li>
+        <li style="margin-bottom: 6px;">All events and gatherings you created.</li>
+        <li style="margin-bottom: 6px;">All attendance and RSVP history.</li>
+        <li style="margin-bottom: 6px;">Any block lists and moderation report records submitted by you.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 {{APP_NAME}} &bull; <a href="index.html">Home</a> &bull; <a href="privacy.html">Privacy</a> &bull; <a href="terms.html">Terms</a></p>
+  </footer>
+</body>
+</html>
+

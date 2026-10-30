@@ -151,12 +151,9 @@ export default function PostScreen() {
     return e;
   };
 
-  const handleSubmit = async () => {
+  const doCreate = async () => {
     if (submittingRef.current || create.isPending) return;
-    const e = validate();
-    setErrors(e);
-    setSubmitError(null);
-    if (Object.values(e).some(Boolean) || !location || !form.category || !form.startsAt) return;
+    if (!location || !form.category || !form.startsAt) return;
 
     submittingRef.current = true;
     try {
@@ -181,6 +178,27 @@ export default function PostScreen() {
     } finally {
       submittingRef.current = false;
     }
+  };
+
+  const handleSubmit = async () => {
+    if (submittingRef.current || create.isPending) return;
+    const e = validate();
+    setErrors(e);
+    setSubmitError(null);
+    if (Object.values(e).some(Boolean) || !location || !form.category || !form.startsAt) return;
+
+    const shouldShow = await checkShowSafetyTips('post');
+    if (shouldShow) {
+      setSafetyVisible(true);
+      return;
+    }
+
+    await doCreate();
+  };
+
+  const handleSafetyDismiss = async () => {
+    setSafetyVisible(false);
+    await doCreate();
   };
 
   // ─── Capacity stepper ──────────────────────────────────────────────────────
@@ -372,6 +390,7 @@ export default function PostScreen() {
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} />
     </SafeAreaView>
   );
 }

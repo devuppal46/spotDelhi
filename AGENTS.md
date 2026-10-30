@@ -33,7 +33,7 @@ The owner is a student developer, beginner at app dev. Environment is Windows Po
 - [x] Phase 2: auth (email OTP), real feed, event detail, join/leave, profile
 - [x] Phase 3: post event, location picker, My Events, manage, map view
 - [x] Phase 3 hotfix: fix get_nearby_events paging (LIMIT/OFFSET in CTE before ARRAY_AGG), revoke _build_event_rows from authenticated, auth.tsx INITIAL_SESSION race fix, sign-in double-submit guard
-- [ ] Phase 4: trust and safety, account deletion, legal pages (Play Store blockers)
+- [x] Phase 4: trust and safety, account deletion, legal pages (Play Store blockers)
 - [ ] Phase 5: push notifications and reminders
 - [ ] Phase 6: polish, share, filters, tests, resilience
 - [ ] Phase 7: release (Sentry/PostHog, maps key, EAS, Play Console)
