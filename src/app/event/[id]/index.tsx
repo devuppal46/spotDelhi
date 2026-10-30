@@ -11,27 +11,36 @@
  *  - "You're hosting"→ hostedByMe (disabled) + Manage button → /event/[id]/manage
  *  - "Cancelled"     → status=cancelled (disabled)
  *  - "Event ended"   → starts_at <= now (disabled)
+ *
+ * Overflow menu (non-host only): "Report event", "Block host".
  */
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
+  ActionSheetIOS,
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
 import { MessageState } from '@/components/MessageState';
+import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useJoinEvent, useLeaveEvent, useEvent } from '@/hooks/useEvents';
+import { useReportEvent, useBlockUser } from '@/hooks/useTrustSafety';
 import { CATEGORY_META } from '@/lib/categories';
 import { friendlyError, formatWhenLong, formatDistance } from '@/lib/format';
+import { showToast } from '@/lib/toast';
 import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import type { ReportReason } from '@/lib/api';
 import type { EventView } from '@/types/event';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -79,7 +88,13 @@ export default function EventDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-      <BackButton colors={colors} onPress={() => router.back()} />
+      <View style={styles.topBar}>
+        <BackButton colors={colors} onPress={() => router.back()} />
+        {/* Overflow menu — only for non-hosts */}
+        {!event.hostedByMe && (
+          <OverflowMenu event={event} colors={colors} onBlockSuccess={() => router.back()} />
+        )}
+      </View>
       <ScrollView contentContainerStyle={styles.scroll}>
         <EventDetail
           event={event}
@@ -115,6 +130,251 @@ function BackButton({
   );
 }
 
+// ─── OverflowMenu ─────────────────────────────────────────────────────────────
+
+const REPORT_REASONS: { label: string; value: ReportReason }[] = [
+  { label: 'Spam', value: 'spam' },
+  { label: 'Unsafe', value: 'unsafe' },
+  { label: 'Inappropriate', value: 'inappropriate' },
+  { label: 'Fake event', value: 'fake' },
+  { label: 'Other', value: 'other' },
+];
+
+function OverflowMenu({
+  event,
+  colors,
+  onBlockSuccess,
+}: {
+  event: EventView;
+  colors: ReturnType<typeof useTheme>['colors'];
+  onBlockSuccess: () => void;
+}) {
+  const reportMutation = useReportEvent();
+  const blockMutation = useBlockUser();
+
+  // Report detail modal state
+  const [reportVisible, setReportVisible] = useState(false);
+  const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
+  const [details, setDetails] = useState('');
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  const openMenu = useCallback(() => {
+    const options = ['Report event', 'Block host', 'Cancel'];
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options, cancelButtonIndex: 2, destructiveButtonIndex: 1, title: 'More options' },
+        (idx) => {
+          if (idx === 0) setReportVisible(true);
+          if (idx === 1) handleBlockHost();
+        },
+      );
+    } else {
+      // Android: use Alert as a simple action picker
+      Alert.alert('More options', undefined, [
+        { text: 'Report event', onPress: () => setReportVisible(true) },
+        { text: 'Block host', style: 'destructive', onPress: handleBlockHost },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    }
+  }, []);
+
+  const handleBlockHost = () => {
+    Alert.alert(
+      'Block host?',
+      `You won't see events from ${event.hostName} and they won't see yours.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await blockMutation.mutateAsync(event.hostId);
+              showToast(`${event.hostName} blocked.`);
+              onBlockSuccess();
+            } catch (e) {
+              Alert.alert('Error', friendlyError(e));
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const handleSubmitReport = async () => {
+    if (!selectedReason) {
+      setReportError('Please select a reason.');
+      return;
+    }
+    setReportError(null);
+    try {
+      await reportMutation.mutateAsync({ eventId: event.id, reason: selectedReason, details });
+      setReportVisible(false);
+      setSelectedReason(null);
+      setDetails('');
+      showToast('Report submitted. Thanks for keeping Spot safe.');
+    } catch (e) {
+      setReportError(friendlyError(e));
+    }
+  };
+
+  return (
+    <>
+      <Pressable
+        onPress={openMenu}
+        style={({ pressed }) => [styles.overflowBtn, { opacity: pressed ? 0.6 : 1 }]}
+        accessibilityRole="button"
+        accessibilityLabel="More options"
+      >
+        <Text style={[styles.overflowIcon, { color: colors.onSurfaceVariant }]}>⋯</Text>
+      </Pressable>
+
+      {/* Report modal */}
+      {reportVisible && (
+        <ReportModal
+          colors={colors}
+          selectedReason={selectedReason}
+          details={details}
+          error={reportError}
+          submitting={reportMutation.isPending}
+          onSelectReason={(r) => { setSelectedReason(r); setReportError(null); }}
+          onChangeDetails={setDetails}
+          onSubmit={handleSubmitReport}
+          onCancel={() => { setReportVisible(false); setSelectedReason(null); setDetails(''); setReportError(null); }}
+        />
+      )}
+    </>
+  );
+}
+
+// ─── ReportModal ──────────────────────────────────────────────────────────────
+
+interface ReportModalProps {
+  colors: ReturnType<typeof useTheme>['colors'];
+  selectedReason: ReportReason | null;
+  details: string;
+  error: string | null;
+  submitting: boolean;
+  onSelectReason: (r: ReportReason) => void;
+  onChangeDetails: (s: string) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+}
+
+function ReportModal({
+  colors,
+  selectedReason,
+  details,
+  error,
+  submitting,
+  onSelectReason,
+  onChangeDetails,
+  onSubmit,
+  onCancel,
+}: ReportModalProps) {
+  return (
+    <View
+      style={[
+        StyleSheet.absoluteFillObject,
+        styles.reportOverlay,
+      ]}
+    >
+      <View style={[styles.reportSheet, { backgroundColor: colors.card }]}>
+        <Text style={[styles.reportTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+          Report event
+        </Text>
+        <Text style={[styles.reportSubtitle, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+          Why are you reporting this event?
+        </Text>
+
+        {REPORT_REASONS.map((r) => (
+          <Pressable
+            key={r.value}
+            onPress={() => onSelectReason(r.value)}
+            style={({ pressed }) => [
+              styles.reasonRow,
+              {
+                borderColor:
+                  selectedReason === r.value ? colors.accent : colors.outlineVariant,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selectedReason === r.value }}
+          >
+            <View
+              style={[
+                styles.radio,
+                {
+                  borderColor:
+                    selectedReason === r.value ? colors.accent : colors.outlineVariant,
+                },
+              ]}
+            >
+              {selectedReason === r.value && (
+                <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
+              )}
+            </View>
+            <Text style={[styles.reasonLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
+              {r.label}
+            </Text>
+          </Pressable>
+        ))}
+
+        <TextInput
+          value={details}
+          onChangeText={onChangeDetails}
+          placeholder="Additional details (optional)"
+          placeholderTextColor={colors.onSurfaceVariant}
+          multiline
+          maxLength={500}
+          style={[
+            styles.detailsInput,
+            { color: colors.onSurface, borderColor: colors.outlineVariant, fontFamily: Fonts.body },
+          ]}
+        />
+
+        {!!error && (
+          <Text style={[styles.reportError, { color: colors.error, fontFamily: Fonts.body }]}>
+            {error}
+          </Text>
+        )}
+
+        <View style={styles.reportActions}>
+          <Pressable
+            onPress={onCancel}
+            disabled={submitting}
+            style={({ pressed }) => [
+              styles.reportCancelBtn,
+              { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 },
+            ]}
+          >
+            <Text style={[styles.reportCancelText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
+              Cancel
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={onSubmit}
+            disabled={submitting}
+            style={({ pressed }) => [
+              styles.reportSubmitBtn,
+              { backgroundColor: colors.accent, opacity: submitting || pressed ? 0.7 : 1 },
+            ]}
+          >
+            {submitting ? (
+              <ActivityIndicator color={colors.onAccent} />
+            ) : (
+              <Text style={[styles.reportSubmitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
+                Submit
+              </Text>
+            )}
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 // ─── EventDetail ─────────────────────────────────────────────────────────────
 
 function EventDetail({
@@ -127,6 +387,8 @@ function EventDetail({
   onManage: () => void;
 }) {
   const [actionError, setActionError] = useState<string | null>(null);
+  const [safetyVisible, setSafetyVisible] = useState(false);
+  const [pendingJoin, setPendingJoin] = useState(false);
 
   const join = useJoinEvent();
   const leave = useLeaveEvent();
@@ -138,12 +400,31 @@ function EventDetail({
 
   const handleJoin = useCallback(async () => {
     setActionError(null);
+    // Check safety tip flag before joining
+    const shouldShow = await checkShowSafetyTips('join');
+    if (shouldShow) {
+      setPendingJoin(true);
+      setSafetyVisible(true);
+      return;
+    }
+    await doJoin();
+  }, [event.id, join]);
+
+  const doJoin = useCallback(async () => {
     try {
       await join.mutateAsync(event.id);
     } catch (e) {
       setActionError(friendlyError(e));
     }
   }, [event.id, join]);
+
+  const handleSafetyDismiss = useCallback(async () => {
+    setSafetyVisible(false);
+    if (pendingJoin) {
+      setPendingJoin(false);
+      await doJoin();
+    }
+  }, [pendingJoin, doJoin]);
 
   const handleLeave = useCallback(async () => {
     setActionError(null);
@@ -295,6 +576,9 @@ function EventDetail({
           </Text>
         </Pressable>
       )}
+
+      {/* ── Safety tips ── */}
+      <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} />
     </View>
   );
 }
@@ -360,6 +644,12 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingRight: Gap.sm,
+  },
   skeletonWrap: {
     padding: Gap.md,
   },
@@ -374,6 +664,15 @@ const styles = StyleSheet.create({
   backIcon: {
     fontSize: 24,
     lineHeight: 28,
+  },
+  overflowBtn: {
+    paddingHorizontal: Gap.md,
+    paddingVertical: Gap.sm,
+  },
+  overflowIcon: {
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: 2,
   },
   content: {
     padding: Gap.md,
@@ -456,5 +755,98 @@ const styles = StyleSheet.create({
   manageBtnText: {
     fontSize: 15,
     lineHeight: 22,
+  },
+  // Report modal styles
+  reportOverlay: {
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'flex-end',
+    zIndex: 100,
+  },
+  reportSheet: {
+    borderTopLeftRadius: Radius.lg,
+    borderTopRightRadius: Radius.lg,
+    padding: Gap.lg,
+    paddingBottom: Gap.xl,
+  },
+  reportTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    lineHeight: 26,
+    marginBottom: Gap.xs,
+  },
+  reportSubtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: Gap.md,
+  },
+  reasonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.sm,
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Gap.sm,
+    paddingVertical: Gap.sm,
+    marginBottom: Gap.sm,
+  },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  reasonLabel: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  detailsInput: {
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    padding: Gap.sm,
+    minHeight: 72,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlignVertical: 'top',
+    marginTop: Gap.xs,
+  },
+  reportError: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: Gap.xs,
+  },
+  reportActions: {
+    flexDirection: 'row',
+    gap: Gap.sm,
+    marginTop: Gap.md,
+  },
+  reportCancelBtn: {
+    flex: 1,
+    height: ButtonHeight - 8,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportCancelText: {
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  reportSubmitBtn: {
+    flex: 1,
+    height: ButtonHeight - 8,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reportSubmitText: {
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

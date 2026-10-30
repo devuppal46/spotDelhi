@@ -32,6 +32,7 @@ import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
 import { ButtonHeight, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
+import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
 
 // ─── Rules (mirror create_event) ──────────────────────────────────────────────
 
@@ -91,6 +92,7 @@ export default function PostScreen() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [iosPickerOpen, setIosPickerOpen] = useState(false);
+  const [safetyVisible, setSafetyVisible] = useState(false);
   // Synchronous guard against double taps before isPending re-renders.
   const submittingRef = useRef(false);
 

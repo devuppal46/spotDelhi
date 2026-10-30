@@ -203,3 +203,59 @@ export async function updateMyDisplayName(userId: string, displayName: string): 
     .eq('id', userId);
   if (error) throw error;
 }
+
+// ─── report_event ──────────────────────────────────────────────────────────────
+
+export type ReportReason = 'spam' | 'unsafe' | 'inappropriate' | 'fake' | 'other';
+
+export async function reportEvent(
+  eventId: string,
+  reason: ReportReason,
+  details = '',
+): Promise<void> {
+  const { error } = await supabase.rpc('report_event', {
+    p_event_id: eventId,
+    p_reason: reason,
+    p_details: details,
+  });
+  if (error) throw error;
+}
+
+// ─── block_user ───────────────────────────────────────────────────────────────
+
+export async function blockUser(blockedId: string): Promise<void> {
+  const { error } = await supabase.rpc('block_user', { p_blocked_id: blockedId });
+  if (error) throw error;
+}
+
+// ─── unblock_user ─────────────────────────────────────────────────────────────
+
+export async function unblockUser(blockedId: string): Promise<void> {
+  const { error } = await supabase.rpc('unblock_user', { p_blocked_id: blockedId });
+  if (error) throw error;
+}
+
+// ─── get_blocked_users ────────────────────────────────────────────────────────
+
+export interface BlockedUser {
+  userId: string;
+  name: string;
+  blockedAt: string;
+}
+
+export async function getBlockedUsers(): Promise<BlockedUser[]> {
+  const { data, error } = await supabase.rpc('get_blocked_users');
+  if (error) throw error;
+  return ((data as { user_id: string; name: string; blocked_at: string }[]) ?? []).map((r) => ({
+    userId: r.user_id,
+    name: r.name,
+    blockedAt: r.blocked_at,
+  }));
+}
+
+// ─── delete_account ───────────────────────────────────────────────────────────
+
+export async function deleteAccount(): Promise<void> {
+  const { error } = await supabase.rpc('delete_account');
+  if (error) throw error;
+}
