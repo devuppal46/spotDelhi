@@ -4,33 +4,31 @@
  * Route: /event/[id]  (file: event/[id]/index.tsx; host tools at event/[id]/manage)
  * Uses useEvent() with placeholderData from the list cache for instant display.
  *
- * Button states:
- *  - "Join"          → not joined, not host, not full, status=open, future
- *  - "Leave"         → joined and event hasn't started
- *  - "Event full"    → full and not joined (disabled)
- *  - "You're hosting"→ hostedByMe (disabled) + Manage button → /event/[id]/manage
- *  - "Cancelled"     → status=cancelled (disabled)
- *  - "Event ended"   → starts_at <= now (disabled)
- *
- * Overflow menu (non-host only): "Report event", "Block host".
+ * Consumer-grade redesign:
+ * - 36x36 circular card-colored header buttons (Ionicons chevron-back and ellipsis-horizontal) with shadow
+ * - Ionicons for meta rows (calendar-outline, location-outline, people-outline, person-outline) at size 18
+ * - Tactile spring scale animation (1.0 -> 0.97 -> 1.0) on Join/Leave action button
+ * - Safe area scroll padding
  */
 
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
   Alert,
+  Animated,
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MessageState } from '@/components/MessageState';
 import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
@@ -40,7 +38,7 @@ import { useReportEvent, useBlockUser } from '@/hooks/useTrustSafety';
 import { CATEGORY_META } from '@/lib/categories';
 import { friendlyError, formatWhenLong, formatDistance } from '@/lib/format';
 import { showToast } from '@/lib/toast';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import type { ReportReason } from '@/lib/api';
 import type { EventView } from '@/types/event';
 
@@ -63,8 +61,10 @@ export default function EventDetailScreen() {
 
   if (isLoading && !event) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-        <BackButton colors={colors} onPress={() => router.back()} />
+      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+        <View style={styles.topBar}>
+          <BackButton colors={colors} onPress={() => router.back()} />
+        </View>
         <View style={styles.skeletonWrap}>
           <SkeletonCard />
         </View>
@@ -74,8 +74,10 @@ export default function EventDetailScreen() {
 
   if (isError || !event) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-        <BackButton colors={colors} onPress={() => router.back()} />
+      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+        <View style={styles.topBar}>
+          <BackButton colors={colors} onPress={() => router.back()} />
+        </View>
         <MessageState
           emoji="⚠️"
           title="Event not found"
@@ -88,15 +90,15 @@ export default function EventDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-      <View style={styles.topBar}>
-        <BackButton colors={colors} onPress={() => router.back()} />
-        {/* Overflow menu — only for non-hosts */}
-        {!event.hostedByMe && (
-          <OverflowMenu event={event} colors={colors} onBlockSuccess={() => router.back()} />
-        )}
-      </View>
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.topBar}>
+          <BackButton colors={colors} onPress={() => router.back()} />
+          {/* Overflow menu — only for non-hosts */}
+          {!event.hostedByMe && (
+            <OverflowMenu event={event} colors={colors} onBlockSuccess={() => router.back()} />
+          )}
+        </View>
         <EventDetail
           event={event}
           colors={colors}
@@ -107,7 +109,7 @@ export default function EventDetailScreen() {
   );
 }
 
-// ─── BackButton ───────────────────────────────────────────────────────────────
+// ─── 36x36 Circular BackButton ───────────────────────────────────────────────
 
 function BackButton({
   colors,
@@ -119,14 +121,20 @@ function BackButton({
   return (
     <Pressable
       onPress={onPress}
+      android_ripple={{ color: colors.ripple, borderless: true }}
       style={({ pressed }) => [
-        styles.backBtn,
-        { opacity: pressed ? 0.6 : 1 },
+        styles.circleBtn,
+        Shadow.button,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.cardBorder,
+        },
+        Platform.OS === 'ios' && pressed && styles.iosCirclePressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel="Go back"
     >
-      <Text style={[styles.backIcon, { color: colors.accent }]}>←</Text>
+      <Ionicons name="chevron-back" size={20} color={colors.onSurface} style={{ marginLeft: -1 }} />
     </Pressable>
   );
 }
@@ -153,7 +161,6 @@ function OverflowMenu({
   const reportMutation = useReportEvent();
   const blockMutation = useBlockUser();
 
-  // Report detail modal state
   const [reportVisible, setReportVisible] = useState(false);
   const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -170,7 +177,6 @@ function OverflowMenu({
         },
       );
     } else {
-      // Android: use Alert as a simple action picker
       Alert.alert('More options', undefined, [
         { text: 'Report event', onPress: () => setReportVisible(true) },
         { text: 'Block host', style: 'destructive', onPress: handleBlockHost },
@@ -223,11 +229,20 @@ function OverflowMenu({
     <>
       <Pressable
         onPress={openMenu}
-        style={({ pressed }) => [styles.overflowBtn, { opacity: pressed ? 0.6 : 1 }]}
+        android_ripple={{ color: colors.ripple, borderless: true }}
+        style={({ pressed }) => [
+          styles.circleBtn,
+          Shadow.button,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.cardBorder,
+          },
+          Platform.OS === 'ios' && pressed && styles.iosCirclePressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel="More options"
       >
-        <Text style={[styles.overflowIcon, { color: colors.onSurfaceVariant }]}>⋯</Text>
+        <Ionicons name="ellipsis-horizontal" size={18} color={colors.onSurface} />
       </Pressable>
 
       {/* Report modal */}
@@ -403,7 +418,6 @@ function EventDetail({
 
   const handleJoin = useCallback(async () => {
     setActionError(null);
-    // Check safety tip flag before joining
     const shouldShow = await checkShowSafetyTips('join');
     if (shouldShow) {
       setPendingJoin(true);
@@ -467,7 +481,7 @@ function EventDetail({
   return (
     <View style={styles.content}>
       {/* ── Category chip ── */}
-      <View style={[styles.categoryChip, { backgroundColor: colors.accent + '1A' }]}>
+      <View style={[styles.categoryChip, { backgroundColor: colors.accentSubtle }]}>
         <Text style={styles.chipEmoji}>{meta.emoji}</Text>
         <Text style={[styles.chipLabel, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
           {meta.label}
@@ -481,11 +495,11 @@ function EventDetail({
         {event.title}
       </Text>
 
-      <View style={{ height: Gap.sm }} />
+      <View style={{ height: Gap.md }} />
 
       {/* ── Host ── */}
       <View style={styles.metaRow}>
-        <Text style={styles.metaIcon}>👤</Text>
+        <Ionicons name="person-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
         <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
           Hosted by{' '}
           <Text style={{ fontFamily: Fonts.bodyMedium, color: colors.onSurface }}>
@@ -498,7 +512,7 @@ function EventDetail({
 
       {/* ── Date & time ── */}
       <View style={styles.metaRow}>
-        <Text style={styles.metaIcon}>🗓️</Text>
+        <Ionicons name="calendar-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
         <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
           {formatWhenLong(event.startsAt)}
         </Text>
@@ -508,7 +522,7 @@ function EventDetail({
 
       {/* ── Location ── */}
       <View style={styles.metaRow}>
-        <Text style={styles.metaIcon}>📌</Text>
+        <Ionicons name="location-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
             {event.locationName}
@@ -525,7 +539,7 @@ function EventDetail({
 
       {/* ── Attendees ── */}
       <View style={styles.metaRow}>
-        <Text style={styles.metaIcon}>👥</Text>
+        <Ionicons name="people-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
         <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
           {event.attendeeCount} going
           {event.spotsLeft > 0 && ` · ${event.spotsLeft} spot${event.spotsLeft === 1 ? '' : 's'} left`}
@@ -554,7 +568,7 @@ function EventDetail({
         </Text>
       )}
 
-      {/* ── Action button ── */}
+      {/* ── Tactile Animated Action button ── */}
       <ActionButton
         state={btnState}
         busy={busy}
@@ -567,9 +581,11 @@ function EventDetail({
       {event.hostedByMe && (
         <Pressable
           onPress={onManage}
+          android_ripple={{ color: colors.ripple, borderless: false }}
           style={({ pressed }) => [
             styles.manageBtn,
-            { borderColor: colors.accent, opacity: pressed ? 0.7 : 1 },
+            { borderColor: colors.accent },
+            Platform.OS === 'ios' && pressed && styles.iosCirclePressed,
           ]}
           accessibilityRole="button"
           accessibilityLabel="Manage event"
@@ -586,7 +602,7 @@ function EventDetail({
   );
 }
 
-// ─── ActionButton ─────────────────────────────────────────────────────────────
+// ─── ActionButton with Tactile Spring Animation ──────────────────────────────
 
 interface ActionButtonProps {
   state: 'join' | 'leave' | 'full' | 'hosting' | 'cancelled' | 'ended';
@@ -616,28 +632,54 @@ function ActionButton({ state, busy, colors, onJoin, onLeave }: ActionButtonProp
     : colors.outlineVariant;
   const fg = isDestructive || isActive ? colors.onAccent : colors.onSurfaceVariant;
 
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    if (!isActive || busy) return;
+    Animated.spring(scaleAnim, {
+      toValue: 0.97,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 0,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1.0,
+      useNativeDriver: true,
+      speed: 16,
+      bounciness: 4,
+    }).start();
+  };
+
   return (
-    <Pressable
-      onPress={state === 'join' ? onJoin : state === 'leave' ? onLeave : undefined}
-      disabled={!isActive || busy}
-      style={({ pressed }) => [
-        styles.actionBtn,
-        {
-          backgroundColor: bg,
-          opacity: (!isActive || busy) ? 0.6 : pressed ? 0.8 : 1,
-        },
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={labelMap[state]}
-    >
-      {busy ? (
-        <ActivityIndicator color={fg} />
-      ) : (
-        <Text style={[styles.actionBtnText, { color: fg, fontFamily: Fonts.bodySemiBold }]}>
-          {labelMap[state]}
-        </Text>
-      )}
-    </Pressable>
+    <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+      <Pressable
+        onPress={state === 'join' ? onJoin : state === 'leave' ? onLeave : undefined}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        disabled={!isActive || busy}
+        android_ripple={{ color: colors.ripple, borderless: false }}
+        style={({ pressed }) => [
+          styles.actionBtn,
+          {
+            backgroundColor: bg,
+            opacity: !isActive || busy ? 0.6 : Platform.OS === 'ios' && pressed ? 0.9 : 1,
+          },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={labelMap[state]}
+      >
+        {busy ? (
+          <ActivityIndicator color={fg} />
+        ) : (
+          <Text style={[styles.actionBtnText, { color: fg, fontFamily: Fonts.bodySemiBold }]}>
+            {labelMap[state]}
+          </Text>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -651,34 +693,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: Gap.sm,
+    paddingHorizontal: Gap.md,
+    paddingTop: Gap.xs,
+    paddingBottom: Gap.sm,
+  },
+  circleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  iosCirclePressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.85,
   },
   skeletonWrap: {
     padding: Gap.md,
   },
   scroll: {
-    paddingBottom: Gap.xl,
-  },
-  backBtn: {
-    paddingHorizontal: Gap.md,
-    paddingVertical: Gap.sm,
-    alignSelf: 'flex-start',
-  },
-  backIcon: {
-    fontSize: 24,
-    lineHeight: 28,
-  },
-  overflowBtn: {
-    paddingHorizontal: Gap.md,
-    paddingVertical: Gap.sm,
-  },
-  overflowIcon: {
-    fontSize: 22,
-    lineHeight: 26,
-    letterSpacing: 2,
+    paddingBottom: 88, // Tab / action clearance
   },
   content: {
-    padding: Gap.md,
+    paddingHorizontal: Gap.md,
+    paddingTop: Gap.xs,
+    paddingBottom: Gap.lg,
   },
   categoryChip: {
     flexDirection: 'row',
@@ -707,10 +748,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: Gap.sm,
   },
-  metaIcon: {
-    fontSize: 16,
-    lineHeight: 22,
-    marginTop: 1,
+  metaIonicIcon: {
+    width: 20,
+    marginTop: 2,
+    textAlign: 'center',
   },
   metaText: {
     flex: 1,
@@ -741,6 +782,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   actionBtnText: {
     fontSize: 16,
@@ -754,6 +796,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Gap.sm,
+    overflow: 'hidden',
   },
   manageBtnText: {
     fontSize: 15,
@@ -807,27 +850,29 @@ const styles = StyleSheet.create({
   },
   reasonLabel: {
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 20,
   },
   detailsInput: {
+    height: 80,
     borderWidth: 1,
     borderRadius: Radius.sm,
-    padding: Gap.sm,
-    minHeight: 72,
+    paddingHorizontal: Gap.sm,
+    paddingVertical: Gap.sm,
+    textAlignVertical: 'top',
     fontSize: 14,
     lineHeight: 20,
-    textAlignVertical: 'top',
     marginTop: Gap.xs,
+    marginBottom: Gap.sm,
   },
   reportError: {
     fontSize: 13,
     lineHeight: 18,
-    marginTop: Gap.xs,
+    marginBottom: Gap.sm,
   },
   reportActions: {
     flexDirection: 'row',
     gap: Gap.sm,
-    marginTop: Gap.md,
+    marginTop: Gap.xs,
   },
   reportCancelBtn: {
     flex: 1,

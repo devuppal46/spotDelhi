@@ -1,9 +1,11 @@
 /**
  * Home tab — Category filter, skeleton → event cards, "Browsing Delhi" banner.
  *
- * Phase 2: real data via useNearbyEvents (infinite scroll, 20km radius).
- * Phase 3: List / Map toggle. The map reuses the same query data and
- * category filter (no second fetch).
+ * Redesign:
+ * - Non-sticky navbar (header & filters scroll naturally with the feed)
+ * - Clean text wordmark without icons/emojis in headings
+ * - Tab bar safe area paddingBottom (88dp)
+ * - Tactile press feedback on toggle
  */
 
 import { useRouter } from 'expo-router';
@@ -11,13 +13,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
-  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryFilterBar } from '@/components/CategoryFilterBar';
 import { EventCard } from '@/components/EventCard';
@@ -31,7 +35,7 @@ import { CONNAUGHT_PLACE, resolveBrowseLocation, type BrowseLocation } from '@/l
 import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
-// ─── Browsing banner ──────────────────────────────────────────────────────────
+// ─── Inline browsing indicator (fallback only, no box/border, no emoji) ───────
 
 function BrowsingBanner({
   location,
@@ -41,28 +45,21 @@ function BrowsingBanner({
   onRetry: () => void;
 }) {
   const { colors } = useTheme();
-  if (!location) return null;
+  if (!location || !location.isFallback) return null;
 
   return (
-    <View style={[styles.banner, { backgroundColor: colors.accent + '15', borderColor: colors.accent + '30' }]}>
-      <Text style={styles.bannerEmoji}>📍</Text>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.bannerTitle, { color: colors.onSurface, fontFamily: Fonts.bodySemiBold }]}>
-          {location.isFallback ? 'Browsing Delhi' : 'Browsing near you'}
+    <View style={styles.bannerRow}>
+      <Text style={[styles.bannerText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+        Near Connaught Place · 20 km
+        {location.reason ? ` (${location.reason})` : ''}
+        {'  '}
+        <Text
+          style={[styles.bannerRetry, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}
+          onPress={onRetry}
+        >
+          Retry
         </Text>
-        {location.isFallback && location.reason && (
-          <Text style={[styles.bannerSub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-            {location.reason} — showing Connaught Place
-            {'  '}
-            <Text
-              style={{ color: colors.accent, fontFamily: Fonts.bodyMedium }}
-              onPress={onRetry}
-            >
-              Retry
-            </Text>
-          </Text>
-        )}
-      </View>
+      </Text>
     </View>
   );
 }
@@ -140,29 +137,32 @@ export default function HomeScreen() {
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  // ─── Render ───────────────────────────────────────────────────────────────
-
   const showSkeletons = (isLoading || locationLoading || !location) && events.length === 0;
   const openEvent = useCallback(
     (id: string) => router.push({ pathname: '/event/[id]', params: { id } }),
     [router],
   );
 
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-      {/* ── Header ── */}
+  // ─── Header & Top Controls (scrolls with feed when in list view) ───────────
+  const TopControls = (
+    <View style={styles.topControls}>
       <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
         <Text style={[styles.wordmark, { color: colors.accent, fontFamily: Fonts.display }]}>
           spot
         </Text>
-        <View style={[styles.toggle, { backgroundColor: colors.card, borderColor: colors.outlineVariant }]}>
+        <View style={[styles.toggle, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
           {(['list', 'map'] as const).map((v) => {
             const active = view === v;
             return (
               <Pressable
                 key={v}
                 onPress={() => setView(v)}
-                style={[styles.toggleBtn, active && { backgroundColor: colors.accent }]}
+                android_ripple={{ color: colors.ripple, borderless: false }}
+                style={({ pressed }) => [
+                  styles.toggleBtn,
+                  active && { backgroundColor: colors.accent },
+                  Platform.OS === 'ios' && pressed && styles.iosPressed,
+                ]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={v === 'list' ? 'List view' : 'Map view'}
@@ -184,37 +184,52 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* ── Category filter ── */}
       <CategoryFilterBar
         selected={selectedCategory}
         onChanged={setSelectedCategory}
         style={{ paddingTop: Gap.sm }}
       />
 
-      {/* ── Content ── */}
+      <BrowsingBanner location={location} onRetry={retryLocation} />
+    </View>
+  );
+
+  return (
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       {showSkeletons ? (
-        <View style={styles.list}>
-          {[0, 1, 2].map((i) => (
-            <SkeletonCard key={i} />
-          ))}
-          <View style={{ height: Gap.md }} />
-        </View>
+        <ScrollView contentContainerStyle={styles.scroll}>
+          {TopControls}
+          <View style={styles.skeletonList}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={styles.cardWrapper}>
+                <SkeletonCard />
+              </View>
+            ))}
+            <View style={{ height: Gap.md }} />
+          </View>
+        </ScrollView>
       ) : isError ? (
-        <MessageState
-          emoji="⚠️"
-          title="Couldn't load events"
-          message={friendlyError(error)}
-          actionLabel="Try again"
-          onAction={() => void refetch()}
-        />
-      ) : view === 'map' ? (
-        <View style={styles.mapArea}>
-          <EventsMap
-            events={events}
-            center={{ lat, lng }}
-            showsUserLocation={!!location && !location.isFallback}
-            onOpenEvent={openEvent}
+        <ScrollView contentContainerStyle={styles.scroll}>
+          {TopControls}
+          <MessageState
+            emoji="⚠️"
+            title="Couldn't load events"
+            message={friendlyError(error)}
+            actionLabel="Try again"
+            onAction={() => void refetch()}
           />
+        </ScrollView>
+      ) : view === 'map' ? (
+        <View style={styles.flex}>
+          {TopControls}
+          <View style={styles.mapArea}>
+            <EventsMap
+              events={events}
+              center={{ lat, lng }}
+              showsUserLocation={!!location && !location.isFallback}
+              onOpenEvent={openEvent}
+            />
+          </View>
         </View>
       ) : (
         <FlatList
@@ -222,10 +237,7 @@ export default function HomeScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={{ height: Gap.md }} />}
-          ListHeaderComponent={
-            <BrowsingBanner location={location} onRetry={retryLocation} />
-          }
-          ListHeaderComponentStyle={{ marginBottom: events.length > 0 ? Gap.md : 0 }}
+          ListHeaderComponent={TopControls}
           ListEmptyComponent={
             <MessageState
               emoji="🔍"
@@ -239,10 +251,12 @@ export default function HomeScreen() {
           }
           ListFooterComponent={isFetchingNextPage ? <LoadMoreFooter /> : undefined}
           renderItem={({ item }) => (
-            <EventCard
-              view={item}
-              onPress={() => openEvent(item.id)}
-            />
+            <View style={styles.cardWrapper}>
+              <EventCard
+                view={item}
+                onPress={() => openEvent(item.id)}
+              />
+            </View>
           )}
           refreshControl={
             <RefreshControl
@@ -264,12 +278,21 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+  flex: {
+    flex: 1,
+  },
+  scroll: {
+    paddingBottom: 88,
+  },
+  topControls: {
+    marginBottom: Gap.sm,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Gap.md,
-    paddingTop: Gap.md,
+    paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -279,28 +302,30 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   list: {
-    padding: Gap.md,
+    paddingHorizontal: Gap.md,
+    paddingBottom: 88, // tab bar clearance so last card is never obscured
   },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Gap.sm,
-    padding: Gap.sm + 4,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+  skeletonList: {
+    paddingHorizontal: Gap.md,
+    paddingTop: Gap.sm,
   },
-  bannerEmoji: {
-    fontSize: 16,
-    marginTop: 2,
+  cardWrapper: {
+    maxWidth: 600,
+    width: '100%',
+    alignSelf: 'center',
   },
-  bannerTitle: {
-    fontSize: 14,
-    lineHeight: 20,
+  bannerRow: {
+    paddingHorizontal: Gap.md,
+    paddingTop: Gap.xs + 2,
+    paddingBottom: Gap.xs,
   },
-  bannerSub: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 1,
+  bannerText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  bannerRetry: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   toggle: {
     flexDirection: 'row',
@@ -314,14 +339,18 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   toggleText: {
     fontSize: 13,
     lineHeight: 17,
   },
+  iosPressed: {
+    transform: [{ scale: 0.96 }],
+    opacity: 0.9,
+  },
   mapArea: {
     flex: 1,
-    marginTop: Gap.sm,
   },
   footer: {
     paddingVertical: Gap.md,

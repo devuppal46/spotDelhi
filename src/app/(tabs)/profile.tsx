@@ -1,8 +1,15 @@
 /**
  * Profile tab — display name, email, settings (blocked users, legal, delete account), sign out.
  *
- * Reads session from AuthProvider. Profile reads/writes go through
- * useDisplayName / useUpdateDisplayName (src/hooks/useProfile.ts → api.ts).
+ * Redesign:
+ * - Non-sticky header (scrolls with content)
+ * - Clean text headings without icons/emojis
+ * - Generated monogram avatar (28px Fraunces in 68x68 circle, fallback to '?')
+ * - Card shadows and subtle borders
+ * - Hairline divider with Gap.lg spacing before Sign out
+ * - 24px Fraunces header with 2px letterSpacing
+ * - Tactile press feedback on interactive rows and buttons
+ * - Safe area scroll clearance (96dp)
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -14,13 +21,13 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -34,7 +41,7 @@ import { useSession } from '@/lib/auth';
 import { friendlyError } from '@/lib/format';
 import { Links } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -72,6 +79,9 @@ export default function ProfileScreen() {
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [editing, displayName]);
+
+  // Monogram letter
+  const initial = displayName?.trim() ? displayName.trim()[0].toUpperCase() : '?';
 
   // ─── Handlers ──────────────────────────────────────────────────────────────
 
@@ -117,7 +127,6 @@ export default function ProfileScreen() {
         style: 'destructive',
         onPress: async () => {
           await supabase.auth.signOut();
-          // Drop cached data so the next account never sees this one's events.
           queryClient.clear();
         },
       },
@@ -127,35 +136,54 @@ export default function ProfileScreen() {
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
-        {/* ── Header ── */}
-        <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-          <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-            Profile
-          </Text>
-        </View>
-
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Avatar placeholder ── */}
-          <View style={[styles.avatarRing, { borderColor: colors.accent + '40' }]}>
-            <View style={[styles.avatar, { backgroundColor: colors.accent + '20' }]}>
-              <Text style={styles.avatarEmoji}>👤</Text>
+          {/* ── Non-sticky Header (scrolls with content) ── */}
+          <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
+            <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+              Profile
+            </Text>
+          </View>
+
+          <View style={{ height: Gap.md }} />
+
+          {/* ── Monogram Avatar ── */}
+          <View style={[styles.avatarRing, { borderColor: colors.accentBorder30 }]}>
+            <View
+              style={[
+                styles.avatar,
+                Shadow.button,
+                {
+                  backgroundColor: colors.accent,
+                  borderColor: colors.accentDark,
+                },
+              ]}
+            >
+              <Text style={[styles.avatarMonogram, { color: colors.onAccent, fontFamily: Fonts.display }]}>
+                {initial}
+              </Text>
             </View>
           </View>
 
           <View style={{ height: Gap.lg }} />
 
           {/* ── Display name ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outlineVariant }]}>
-            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>
+          <View
+            style={[
+              styles.card,
+              Shadow.card,
+              { backgroundColor: colors.card, borderColor: colors.cardBorder },
+            ]}
+          >
+            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
               Display name
             </Text>
 
@@ -204,7 +232,12 @@ export default function ProfileScreen() {
                 <View style={styles.editActions}>
                   <Pressable
                     onPress={handleCancel}
-                    style={({ pressed }) => [styles.cancelBtn, { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 }]}
+                    android_ripple={{ color: colors.ripple, borderless: false }}
+                    style={({ pressed }) => [
+                      styles.cancelBtn,
+                      { borderColor: colors.cardBorder },
+                      Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                    ]}
                     disabled={saving}
                   >
                     <Text style={[styles.cancelBtnText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
@@ -213,9 +246,11 @@ export default function ProfileScreen() {
                   </Pressable>
                   <Pressable
                     onPress={handleSave}
+                    android_ripple={{ color: colors.ripple, borderless: false }}
                     style={({ pressed }) => [
                       styles.saveBtn,
-                      { backgroundColor: colors.accent, opacity: saving || pressed ? 0.7 : 1 },
+                      { backgroundColor: colors.accent, opacity: saving ? 0.7 : 1 },
+                      Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
                     ]}
                     disabled={saving}
                   >
@@ -239,7 +274,11 @@ export default function ProfileScreen() {
                 </Text>
                 <Pressable
                   onPress={() => setEditing(true)}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                  android_ripple={{ color: colors.ripple, borderless: false }}
+                  style={({ pressed }) => [
+                    styles.editPressable,
+                    Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                  ]}
                   accessibilityRole="button"
                   accessibilityLabel="Edit display name"
                 >
@@ -252,8 +291,14 @@ export default function ProfileScreen() {
           </View>
 
           {/* ── Email (read-only) ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outlineVariant, marginTop: Gap.md }]}>
-            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>
+          <View
+            style={[
+              styles.card,
+              Shadow.card,
+              { backgroundColor: colors.card, borderColor: colors.cardBorder, marginTop: Gap.md },
+            ]}
+          >
+            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
               Email
             </Text>
             <Text style={[styles.emailText, { color: colors.onSurface, fontFamily: Fonts.body }]}>
@@ -263,17 +308,25 @@ export default function ProfileScreen() {
 
           {/* ── Settings Section ── */}
           <View style={{ height: Gap.lg }} />
-          <Text style={[styles.sectionHeading, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>
+          <Text style={[styles.sectionHeading, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
             SETTINGS & SAFETY
           </Text>
 
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.outlineVariant, marginTop: Gap.xs }]}>
+          <View
+            style={[
+              styles.card,
+              Shadow.card,
+              { backgroundColor: colors.card, borderColor: colors.cardBorder, marginTop: Gap.xs },
+            ]}
+          >
             {/* Blocked users */}
             <Pressable
               onPress={() => setBlockedModalVisible(true)}
+              android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.settingRow,
-                { opacity: pressed ? 0.7 : 1, borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
+                { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Blocked users"
@@ -288,9 +341,11 @@ export default function ProfileScreen() {
             {/* Privacy policy */}
             <Pressable
               onPress={() => handleOpenLink(Links.privacyPolicy)}
+              android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.settingRow,
-                { opacity: pressed ? 0.7 : 1, borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
+                { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Privacy policy"
@@ -305,9 +360,11 @@ export default function ProfileScreen() {
             {/* Terms of service */}
             <Pressable
               onPress={() => handleOpenLink(Links.terms)}
+              android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.settingRow,
-                { opacity: pressed ? 0.7 : 1, borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
+                { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Terms of service"
@@ -322,7 +379,11 @@ export default function ProfileScreen() {
             {/* Delete account */}
             <Pressable
               onPress={() => setDeleteModalVisible(true)}
-              style={({ pressed }) => [styles.settingRow, { opacity: pressed ? 0.7 : 1 }]}
+              android_ripple={{ color: colors.ripple, borderless: false }}
+              style={({ pressed }) => [
+                styles.settingRow,
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Delete account"
             >
@@ -334,14 +395,19 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
 
-          <View style={{ height: Gap.xl }} />
+          {/* ── Spacing and hairline divider before destructive sign out ── */}
+          <View style={{ height: Gap.lg }} />
+          <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+          <View style={{ height: Gap.lg }} />
 
           {/* ── Sign out ── */}
           <Pressable
             onPress={handleSignOut}
+            android_ripple={{ color: colors.ripple, borderless: false }}
             style={({ pressed }) => [
               styles.signOutBtn,
-              { borderColor: colors.error + '60', opacity: pressed ? 0.7 : 1 },
+              { borderColor: colors.error, backgroundColor: colors.card },
+              Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Sign out"
@@ -407,14 +473,18 @@ function BlockedUsersModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={[styles.modalSafe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top']} style={[styles.modalSafe, { backgroundColor: colors.surface }]}>
         <View style={[styles.modalHeader, { borderBottomColor: colors.outlineVariant }]}>
           <Text style={[styles.modalTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
             Blocked users
           </Text>
           <Pressable
             onPress={onClose}
-            style={({ pressed }) => [styles.closeBtn, { opacity: pressed ? 0.6 : 1 }]}
+            android_ripple={{ color: colors.ripple, borderless: true }}
+            style={({ pressed }) => [
+              styles.closeBtn,
+              Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
@@ -456,7 +526,7 @@ function BlockedUsersModal({
                 key={item.userId}
                 style={[
                   styles.blockedItem,
-                  { backgroundColor: colors.card, borderColor: colors.outlineVariant },
+                  { backgroundColor: colors.card, borderColor: colors.cardBorder },
                 ]}
               >
                 <View style={{ flex: 1 }}>
@@ -467,9 +537,11 @@ function BlockedUsersModal({
                 <Pressable
                   onPress={() => handleUnblock(item.userId, item.name)}
                   disabled={unblock.isPending}
+                  android_ripple={{ color: colors.ripple, borderless: false }}
                   style={({ pressed }) => [
                     styles.unblockBtn,
-                    { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 },
+                    { borderColor: colors.cardBorder },
+                    Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`Unblock ${item.name}`}
@@ -561,7 +633,7 @@ function DeleteAccountModal({
               styles.input,
               {
                 color: colors.onSurface,
-                borderColor: confirmText === 'DELETE' ? colors.error : colors.outlineVariant,
+                borderColor: confirmText === 'DELETE' ? colors.error : colors.cardBorder,
                 fontFamily: Fonts.body,
                 marginTop: Gap.sm,
               },
@@ -578,9 +650,11 @@ function DeleteAccountModal({
             <Pressable
               onPress={handleModalClose}
               disabled={deleteAccount.isPending}
+              android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.cancelBtn,
-                { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 },
+                { borderColor: colors.cardBorder },
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
               ]}
             >
               <Text style={[styles.cancelBtnText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
@@ -591,12 +665,14 @@ function DeleteAccountModal({
             <Pressable
               onPress={handleDelete}
               disabled={!canDelete}
+              android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.deleteBtn,
                 {
                   backgroundColor: colors.error,
-                  opacity: !canDelete ? 0.4 : pressed ? 0.7 : 1,
+                  opacity: !canDelete ? 0.4 : 1,
                 },
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
               ]}
             >
               {deleteAccount.isPending ? (
@@ -625,17 +701,18 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Gap.md,
-    paddingTop: Gap.lg,
+    paddingTop: Gap.sm,
+    paddingBottom: 96, // Tab bar safe clearance
   },
   header: {
-    paddingHorizontal: Gap.md,
-    paddingTop: Gap.md,
+    paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: 2,
     fontWeight: '600',
   },
   avatarRing: {
@@ -651,30 +728,35 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  avatarEmoji: {
-    fontSize: 32,
-    lineHeight: 38,
+  avatarMonogram: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   card: {
     borderRadius: Radius.md,
     borderWidth: 1,
     padding: Gap.md,
+    overflow: 'hidden',
   },
   fieldLabel: {
     fontSize: 12,
     lineHeight: 16,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 1,
     marginBottom: Gap.sm,
   },
   sectionHeading: {
     fontSize: 12,
     lineHeight: 16,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 1,
     marginLeft: Gap.xs,
     marginBottom: Gap.xs,
   },
@@ -688,6 +770,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     lineHeight: 22,
+  },
+  editPressable: {
+    paddingHorizontal: Gap.xs,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
+    overflow: 'hidden',
   },
   editLink: {
     fontSize: 14,
@@ -722,6 +810,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   cancelBtnText: {
     fontSize: 15,
@@ -733,6 +822,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   saveBtnText: {
     fontSize: 15,
@@ -743,6 +833,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Gap.md - 2,
     gap: Gap.sm,
+    overflow: 'hidden',
   },
   settingIcon: {
     fontSize: 18,
@@ -757,17 +848,25 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 22,
   },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+  },
   signOutBtn: {
     height: ButtonHeight,
     borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   signOutText: {
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '600',
+  },
+  iosBtnPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
   },
   // Modal styles
   modalSafe: {
@@ -788,6 +887,8 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: Gap.xs,
+    borderRadius: Radius.sm,
+    overflow: 'hidden',
   },
   closeBtnText: {
     fontSize: 16,
@@ -800,12 +901,12 @@ const styles = StyleSheet.create({
     padding: Gap.xl,
   },
   emptyEmoji: {
-    fontSize: 40,
+    fontSize: 48,
     marginBottom: Gap.sm,
   },
   emptyTitle: {
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 24,
     marginBottom: Gap.xs,
   },
   emptySubtitle: {
@@ -815,7 +916,6 @@ const styles = StyleSheet.create({
   },
   blockedListContent: {
     padding: Gap.md,
-    gap: Gap.sm,
   },
   blockedItem: {
     flexDirection: 'row',
@@ -824,50 +924,50 @@ const styles = StyleSheet.create({
     padding: Gap.md,
     borderRadius: Radius.md,
     borderWidth: 1,
+    marginBottom: Gap.sm,
+    overflow: 'hidden',
   },
   blockedName: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
   },
   unblockBtn: {
-    borderWidth: 1,
-    borderRadius: Radius.sm,
     paddingHorizontal: Gap.md,
-    paddingVertical: 6,
+    paddingVertical: Gap.xs + 2,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   unblockText: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
-  // Delete modal
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: Gap.lg,
   },
   deleteCard: {
     width: '100%',
-    maxWidth: 380,
     borderRadius: Radius.lg,
     padding: Gap.lg,
   },
   deleteTitle: {
-    fontSize: 20,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: '600',
-    lineHeight: 26,
-    marginBottom: Gap.sm,
+    marginBottom: Gap.xs,
   },
   deleteWarning: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     marginBottom: Gap.md,
   },
   deleteInstruction: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: Gap.xs,
+    fontSize: 14,
+    lineHeight: 20,
   },
   deleteActions: {
     flexDirection: 'row',
@@ -875,14 +975,15 @@ const styles = StyleSheet.create({
     marginTop: Gap.lg,
   },
   deleteBtn: {
-    flex: 1.4,
+    flex: 1,
     height: ButtonHeight - 8,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   deleteBtnText: {
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

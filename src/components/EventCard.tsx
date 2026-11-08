@@ -2,15 +2,21 @@
  * EventCard — port of Flutter EventCard widget.
  * Shows category chip, title, host, time, distance, spots-left pill.
  *
- * Phase 2: EventView is now flat (no nested .event).
+ * Consumer-grade redesign:
+ * - Native shadow (Android elevation 3, iOS shadow)
+ * - Android ripple / iOS scale press feedback
+ * - Left vermilion border indicator for joined events
+ * - Line height 26 on title
+ * - Cancelled events dimmed with strikethrough title
+ * - Robust spots pill border styling (no hex concat)
  */
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CATEGORY_META } from '@/lib/categories';
 import { formatDistance, formatWhen, spotsLeftLabel } from '@/lib/format';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 interface EventCardProps {
@@ -25,45 +31,44 @@ export function EventCard({ view, onPress }: EventCardProps) {
   const meta = CATEGORY_META[view.category];
   const spotsLabel = spotsLeftLabel(view);
   const spotsColor = isCancelled || isFull ? colors.error : colors.onSurfaceVariant;
+  const hasJoined = view.joinedByMe && !isCancelled;
 
   return (
     <Pressable
       onPress={onPress}
+      android_ripple={{ color: colors.ripple, borderless: false }}
       style={({ pressed }) => [
         styles.card,
+        Shadow.card,
         {
           backgroundColor: colors.card,
-          borderColor: colors.outlineVariant,
-          opacity: pressed ? 0.88 : 1,
+          borderColor: colors.cardBorder,
         },
+        hasJoined && {
+          borderLeftWidth: 3,
+          borderLeftColor: colors.accent,
+        },
+        isCancelled && styles.cancelledCard,
+        Platform.OS === 'ios' && pressed && styles.iosPressed,
       ]}
       accessibilityRole="button"
     >
       {/* ── Row 1: category chip + distance ── */}
       <View style={styles.topRow}>
         {/* Category chip */}
-        <View style={[styles.categoryChip, { backgroundColor: colors.accent + '1A' }]}>
+        <View style={[styles.categoryChip, { backgroundColor: colors.accentSubtle }]}>
           <Text style={styles.categoryEmoji}>{meta.emoji}</Text>
           <Text style={[styles.categoryLabel, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
             {meta.label}
           </Text>
         </View>
 
-        {/* "Going" badge */}
-        {view.joinedByMe && !isCancelled && (
-          <View style={[styles.pill, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.pillText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-              Going
-            </Text>
-          </View>
-        )}
-
         <View style={styles.spacer} />
 
         {/* Distance */}
         {view.distanceKm != null && (
           <View style={styles.metaRow}>
-            <Text style={[styles.metaIcon]}>📍</Text>
+            <Text style={styles.metaIcon}>📍</Text>
             <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
               {formatDistance(view.distanceKm)}
             </Text>
@@ -73,7 +78,11 @@ export function EventCard({ view, onPress }: EventCardProps) {
 
       {/* ── Title ── */}
       <Text
-        style={[styles.title, { color: colors.onSurface, fontFamily: Fonts.display }]}
+        style={[
+          styles.title,
+          { color: colors.onSurface, fontFamily: Fonts.display },
+          isCancelled && styles.cancelledTitle,
+        ]}
         numberOfLines={2}
       >
         {view.title}
@@ -109,7 +118,7 @@ export function EventCard({ view, onPress }: EventCardProps) {
         <View
           style={[
             styles.spotsPill,
-            { borderColor: spotsColor + '80' },
+            { borderColor: spotsColor },
           ]}
         >
           <Text style={[styles.spotsText, { color: spotsColor, fontFamily: Fonts.bodySemiBold }]}>
@@ -126,6 +135,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     padding: Gap.md,
+    overflow: 'hidden',
+  },
+  cancelledCard: {
+    opacity: 0.5,
+  },
+  iosPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
   },
   topRow: {
     flexDirection: 'row',
@@ -151,19 +168,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
-  pill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radius.full,
-  },
-  pillText: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
   title: {
     fontSize: 18,
-    lineHeight: 22,
+    lineHeight: 26,
     fontWeight: '600',
+  },
+  cancelledTitle: {
+    textDecorationLine: 'line-through',
   },
   metaRow: {
     flexDirection: 'row',
@@ -193,6 +204,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: Radius.full,
     borderWidth: 1,
+    opacity: 0.85,
   },
   spotsText: {
     fontSize: 12,

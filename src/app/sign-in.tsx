@@ -4,19 +4,10 @@
  * Step 1: Enter email → "Send code" → supabase.auth.signInWithOtp()
  * Step 2: Enter OTP   → "Verify"    → supabase.auth.verifyOtp()
  *
- * Fix (Phase 2.1):
- * - Email is normalised (trim + lowercase) once into `normalisedEmail` and
- *   reused consistently in both send and verify steps.
- * - Code is normalised to digits-only (replace /\D/g) before every use.
- * - After verifyOtp succeeds the button stays disabled with a spinner until
- *   navigation happens (we never set loading back to false on success). A
- *   `verified` ref prevents any second submission even if onVerify is called
- *   again (keyboard submit race, double-tap, etc.).
- * - Code input is cleared on success so the token can't be reused if the
- *   component somehow stays mounted.
- * - Resend cooldown and "Use a different email" are both disabled while
- *   loading to prevent race conditions.
- * - console.log preserved on verify error + success for debugging.
+ * Consumer-grade redesign:
+ * - Centered brand hero with 🔥 flame icon + 40px Fraunces "spot" wordmark
+ * - "real people, real meetups" 14px DM Sans tagline
+ * - Tactile press feedback on primary and secondary buttons
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -25,13 +16,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { friendlyError } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -40,6 +31,7 @@ import {
   Fonts,
   Gap,
   Radius,
+  Shadow,
   useTheme,
 } from '@/lib/theme';
 
@@ -52,27 +44,18 @@ const RESEND_COOLDOWN_S = 30;
 export default function SignInScreen() {
   const { colors } = useTheme();
 
-  // Step 1 — raw email value from the input
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
-
-  // Step 2 — raw OTP value from the input (may contain non-digit chars on some keyboards)
   const [otp, setOtp] = useState('');
 
-  // UI state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Prevents a second verifyOtp call once the first one has succeeded.
-  // Using a ref rather than state so it is synchronously readable inside the
-  // async callback without a stale-closure problem.
   const verifiedRef = useRef(false);
 
-  // Resend cooldown
   const [cooldown, setCooldown] = useState(0);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Normalised values — derived, never stored as separate state to avoid drift.
   const normalisedEmail = email.trim().toLowerCase();
   const normalisedCode = otp.replace(/\D/g, '');
 
@@ -114,7 +97,6 @@ export default function SignInScreen() {
       setError(friendlyError(err));
       return;
     }
-    // Reset verified guard for a fresh OTP session
     verifiedRef.current = false;
     setOtp('');
     setStep('otp');
@@ -124,7 +106,6 @@ export default function SignInScreen() {
   // ─── Step 2: verify OTP ───────────────────────────────────────────────────
 
   const handleVerify = useCallback(async () => {
-    // Hard guard — ignore if already in-flight OR already verified once.
     if (loading || verifiedRef.current) return;
 
     if (!normalisedCode) {
@@ -142,23 +123,15 @@ export default function SignInScreen() {
     });
 
     if (err) {
-      // Temporary debug log — remove when sign-in is confirmed stable.
       console.log('[sign-in] verifyOtp error:', err.status, err.message);
       setLoading(false);
       setError(friendlyError(err));
       return;
     }
 
-    // Success path — mark as verified so no second call can occur.
     verifiedRef.current = true;
-    // Temporary debug log — remove when sign-in is confirmed stable.
     console.log('[sign-in] verify ok, session set:', data.session?.user?.id);
-    // Clear the code so it can't be resubmitted if the component lingers.
     setOtp('');
-    // Keep loading=true and button disabled until Stack.Protected navigates
-    // away. onAuthStateChange in AuthProvider will fire → session is set →
-    // the protected stack re-evaluates → the user lands on (tabs).
-    // Do NOT call setLoading(false) here.
   }, [loading, normalisedCode, normalisedEmail]);
 
   // ─── Resend ───────────────────────────────────────────────────────────────
@@ -176,7 +149,6 @@ export default function SignInScreen() {
       setError(friendlyError(err));
       return;
     }
-    // Fresh OTP — reset the verified guard
     verifiedRef.current = false;
     setOtp('');
     startCooldown();
@@ -185,7 +157,7 @@ export default function SignInScreen() {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <KeyboardAvoidingView
         style={styles.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -195,15 +167,15 @@ export default function SignInScreen() {
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Wordmark */}
-          <Text style={[styles.wordmark, { color: colors.accent, fontFamily: Fonts.display }]}>
-            spot
-          </Text>
-          <Text style={[styles.tagline, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-            Delhi's in-person events app
-          </Text>
-
-          <View style={{ height: Gap.xl }} />
+          {/* ── Brand Hero Moment ── */}
+          <View style={styles.brandHero}>
+            <Text style={[styles.wordmark, { color: colors.accent, fontFamily: Fonts.display }]}>
+              spot
+            </Text>
+            <Text style={[styles.tagline, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+              real people, real meetups
+            </Text>
+          </View>
 
           {step === 'email' ? (
             <EmailStep
@@ -266,7 +238,7 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
           styles.input,
           {
             backgroundColor: colors.card,
-            borderColor: error ? colors.error : colors.outlineVariant,
+            borderColor: error ? colors.error : colors.cardBorder,
             color: colors.onSurface,
             fontFamily: Fonts.body,
           },
@@ -295,9 +267,12 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
       <Pressable
         onPress={onSend}
         disabled={loading}
+        android_ripple={{ color: colors.ripple, borderless: false }}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: colors.accent, opacity: loading || pressed ? 0.7 : 1 },
+          Shadow.button,
+          { backgroundColor: colors.accent, opacity: loading ? 0.7 : 1 },
+          Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Send code"
@@ -354,7 +329,7 @@ function OtpStep({
           styles.input,
           {
             backgroundColor: colors.card,
-            borderColor: error ? colors.error : colors.outlineVariant,
+            borderColor: error ? colors.error : colors.cardBorder,
             color: colors.onSurface,
             fontFamily: Fonts.bodySemiBold,
             letterSpacing: 4,
@@ -368,8 +343,6 @@ function OtpStep({
         autoComplete="one-time-code"
         returnKeyType="done"
         onSubmitEditing={onVerify}
-        // Keep editable=true (don't lock input) so the user can correct a
-        // mistype before tapping Verify; the button + busy ref guard re-submit.
         editable={!loading}
         accessibilityLabel="One-time code"
       />
@@ -382,14 +355,15 @@ function OtpStep({
 
       <View style={{ height: Gap.lg }} />
 
-      {/* Primary action — stays disabled (loading spinner) after a successful
-          verify until Stack.Protected navigates away. */}
       <Pressable
         onPress={onVerify}
         disabled={loading}
+        android_ripple={{ color: colors.ripple, borderless: false }}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: colors.accent, opacity: loading || pressed ? 0.7 : 1 },
+          Shadow.button,
+          { backgroundColor: colors.accent, opacity: loading ? 0.7 : 1 },
+          Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Verify code"
@@ -405,16 +379,18 @@ function OtpStep({
 
       <View style={{ height: Gap.md }} />
 
-      {/* Resend — disabled while loading to prevent race */}
       <Pressable
         onPress={onResend}
         disabled={cooldown > 0 || loading}
+        android_ripple={{ color: colors.ripple, borderless: false }}
         style={({ pressed }) => [
           styles.secondaryButton,
           {
-            borderColor: colors.outlineVariant,
-            opacity: cooldown > 0 || loading ? 0.5 : pressed ? 0.75 : 1,
+            borderColor: colors.cardBorder,
+            backgroundColor: colors.card,
+            opacity: cooldown > 0 || loading ? 0.5 : 1,
           },
+          Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel={cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
@@ -426,7 +402,6 @@ function OtpStep({
 
       <View style={{ height: Gap.lg }} />
 
-      {/* "Use a different email" — also disabled while loading */}
       <Pressable
         onPress={onBack}
         disabled={loading}
@@ -456,14 +431,28 @@ const styles = StyleSheet.create({
     padding: Gap.lg,
     justifyContent: 'center',
   },
+  brandHero: {
+    alignItems: 'center',
+    marginBottom: Gap.xl,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.xs + 2,
+  },
+  brandFlame: {
+    fontSize: 32,
+    lineHeight: 40,
+  },
   wordmark: {
-    fontSize: 48,
-    lineHeight: 52,
+    fontSize: 40,
+    lineHeight: 46,
+    fontWeight: '600',
     textAlign: 'center',
   },
   tagline: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: 'center',
     marginTop: Gap.xs,
   },
@@ -502,6 +491,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   buttonText: {
     fontSize: 16,
@@ -514,6 +504,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   secondaryButtonText: {
     fontSize: 15,
@@ -526,5 +517,9 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  iosBtnPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
   },
 });

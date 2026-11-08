@@ -2,27 +2,34 @@
  * Manage event — host only.
  * Attendee list (name, joined time, count vs capacity) and "Cancel event".
  * Non-hosts are sent back as soon as we know they aren't the host.
+ *
+ * Consumer-grade redesign:
+ * - 36x36 circular card-colored back button with Ionicons chevron-back and shadow
+ * - 24px Fraunces header with 2px letterSpacing
+ * - Tactile press feedback on cancel button
  */
 
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useAttendees, useCancelEvent, useEvent } from '@/hooks/useEvents';
 import { formatWhen, friendlyError } from '@/lib/format';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
 export default function ManageEventScreen() {
@@ -32,7 +39,6 @@ export default function ManageEventScreen() {
 
   const eventQuery = useEvent(id);
   const event = eventQuery.data;
-  // Only trust real server data (not list placeholders) for the host check.
   const confirmedHost = !!event && !eventQuery.isPlaceholderData && event.hostedByMe;
   const notHost = !!event && !eventQuery.isPlaceholderData && !event.hostedByMe;
 
@@ -41,7 +47,6 @@ export default function ManageEventScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  // Host only: redirect back otherwise.
   useEffect(() => {
     if (notHost) router.back();
   }, [notHost, router]);
@@ -52,11 +57,20 @@ export default function ManageEventScreen() {
     <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
       <Pressable
         onPress={goBack}
-        style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.6 : 1 }]}
+        android_ripple={{ color: colors.ripple, borderless: true }}
+        style={({ pressed }) => [
+          styles.circleBtn,
+          Shadow.button,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.cardBorder,
+          },
+          Platform.OS === 'ios' && pressed && styles.iosCirclePressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel="Go back"
       >
-        <Text style={[styles.backIcon, { color: colors.accent }]}>←</Text>
+        <Ionicons name="chevron-back" size={20} color={colors.onSurface} style={{ marginLeft: -1 }} />
       </Pressable>
       <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
         Manage event
@@ -68,7 +82,7 @@ export default function ManageEventScreen() {
 
   if (eventQuery.isError) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         {header}
         <MessageState
           emoji="⚠️"
@@ -81,9 +95,24 @@ export default function ManageEventScreen() {
     );
   }
 
-  if (!event || !confirmedHost) {
+  if (attendees.isError) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+        {header}
+        <MessageState
+          emoji="⚠️"
+          title="Couldn't load attendees"
+          message={friendlyError(attendees.error)}
+          actionLabel="Try again"
+          onAction={() => void attendees.refetch()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (!event || eventQuery.isLoading) {
+    return (
+      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         {header}
         <View style={styles.pad}>
           <SkeletonCard />
@@ -92,26 +121,28 @@ export default function ManageEventScreen() {
     );
   }
 
-  // ─── Cancel ──────────────────────────────────────────────────────────────
+  // ─── Handlers ────────────────────────────────────────────────────────────
 
-  const started = new Date(event.startsAt).getTime() <= Date.now();
-  const cancelled = event.status === 'cancelled';
-  const canCancel = !started && !cancelled;
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([eventQuery.refetch(), attendees.refetch()]);
+    setRefreshing(false);
+  };
 
   const handleCancel = () => {
-    setCancelError(null);
     Alert.alert(
       'Cancel this event?',
-      'It will disappear from the feed and attendees will see it as cancelled. This can’t be undone.',
+      'Everyone going will be removed and the event will be marked as cancelled.',
       [
         { text: 'Keep event', style: 'cancel' },
         {
           text: 'Cancel event',
           style: 'destructive',
           onPress: async () => {
+            setCancelError(null);
             try {
-              await cancel.mutateAsync(event.id);
-              showToast('Event cancelled');
+              await cancel.mutateAsync(id);
+              showToast('Event cancelled.');
               router.back();
             } catch (e) {
               setCancelError(friendlyError(e));
@@ -122,22 +153,17 @@ export default function ManageEventScreen() {
     );
   };
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await Promise.all([attendees.refetch(), eventQuery.refetch()]);
-    setRefreshing(false);
-  };
-
-  const list = attendees.data ?? [];
+  const attendeeList = attendees.data ?? [];
+  const started = new Date(event.startsAt).getTime() <= Date.now();
+  const cancelled = event.status === 'cancelled';
+  const canCancel = !cancelled && !started;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
-      {header}
-
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <FlatList
-        data={list}
-        keyExtractor={(a) => a.userId}
-        contentContainerStyle={[styles.pad, list.length === 0 && styles.grow]}
+        data={attendeeList}
+        keyExtractor={(item) => item.userId}
+        contentContainerStyle={[styles.pad, styles.grow]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -147,21 +173,24 @@ export default function ManageEventScreen() {
           />
         }
         ListHeaderComponent={
-          <View style={{ marginBottom: Gap.md }}>
-            <Text style={[styles.eventTitle, { color: colors.onSurface, fontFamily: Fonts.display }]} numberOfLines={2}>
+          <View>
+            {header}
+            <View style={{ height: Gap.md }} />
+            <Text style={[styles.eventTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
               {event.title}
             </Text>
             <Text style={[styles.sub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              {formatWhen(event.startsAt)}
-              {cancelled ? ' · Cancelled' : started ? ' · Started' : ''}
+              {formatWhen(event.startsAt)} · {event.locationName}
             </Text>
-            <View style={[styles.countPill, { borderColor: colors.outlineVariant, backgroundColor: colors.card }]}>
+
+            <View style={[styles.countPill, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
               <Text style={[styles.countText, { color: colors.onSurface, fontFamily: Fonts.bodySemiBold }]}>
-                👥 {event.attendeeCount} / {event.capacity} going
+                {event.attendeeCount} / {event.capacity} spots filled
               </Text>
             </View>
-            <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>
-              Attendees
+
+            <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
+              Attendees ({attendeeList.length})
             </Text>
           </View>
         }
@@ -170,48 +199,47 @@ export default function ManageEventScreen() {
         )}
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <View style={[styles.avatar, { backgroundColor: colors.accent + '1A' }]}>
+            <View style={[styles.avatar, { backgroundColor: colors.accentSubtle }]}>
               <Text style={[styles.avatarText, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
-                {item.name.charAt(0).toUpperCase()}
+                {(item.name.trim()[0] ?? '?').toUpperCase()}
               </Text>
             </View>
-            <Text style={[styles.name, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]} numberOfLines={1}>
+            <Text style={[styles.name, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
               {item.name}
             </Text>
             <Text style={[styles.joined, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              Joined {formatWhen(item.joinedAt)}
+              joined {formatWhen(item.joinedAt)}
             </Text>
           </View>
         )}
         ListEmptyComponent={
           attendees.isLoading ? (
             <ActivityIndicator color={colors.accent} style={{ marginTop: Gap.lg }} />
-          ) : attendees.isError ? (
-            <MessageState
-              emoji="⚠️"
-              title="Couldn't load attendees"
-              message={friendlyError(attendees.error)}
-              actionLabel="Try again"
-              onAction={() => void attendees.refetch()}
-            />
           ) : (
-            <MessageState emoji="🪑" title="No one yet" message="People who join will show up here." />
+            <MessageState
+              emoji="👥"
+              title="No one has joined yet"
+              message="When people join your event, they'll show up here."
+            />
           )
         }
         ListFooterComponent={
-          <View style={{ marginTop: Gap.xl }}>
+          <View style={{ marginTop: Gap.xl, paddingBottom: 40 }}>
             {!!cancelError && (
               <Text style={[styles.error, { color: colors.error, fontFamily: Fonts.body }]}>{cancelError}</Text>
             )}
             <Pressable
               onPress={handleCancel}
               disabled={!canCancel || cancel.isPending}
+              android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.cancelBtn,
                 {
                   borderColor: colors.error,
-                  opacity: !canCancel || cancel.isPending ? 0.4 : pressed ? 0.7 : 1,
+                  backgroundColor: colors.card,
+                  opacity: !canCancel || cancel.isPending ? 0.4 : 1,
                 },
+                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Cancel event"
@@ -236,14 +264,30 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Gap.xs,
-    paddingHorizontal: Gap.sm,
+    gap: Gap.sm,
+    paddingHorizontal: Gap.md,
     paddingVertical: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  backBtn: { paddingHorizontal: Gap.sm, paddingVertical: Gap.xs },
-  backIcon: { fontSize: 24, lineHeight: 28 },
-  headerTitle: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  circleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  iosCirclePressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.85,
+  },
+  headerTitle: {
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: 2,
+    fontWeight: '600',
+  },
   pad: { padding: Gap.md },
   grow: { flexGrow: 1 },
   eventTitle: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
@@ -262,7 +306,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 1,
   },
   separator: { height: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm, paddingVertical: Gap.sm + 2 },
@@ -283,6 +327,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   cancelText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  iosBtnPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
+  },
 });

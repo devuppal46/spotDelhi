@@ -1,10 +1,14 @@
 /**
  * MessageState — full-area icon + title + optional message + optional action button.
  * Port of Flutter MessageState widget.
+ *
+ * Consumer-grade redesign:
+ * - 80px icon circle with 2px accent border (30% opacity) for depth
+ * - Tactile press feedback on action button
  */
 
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
@@ -22,8 +26,16 @@ export function MessageState({ emoji, title, message, actionLabel, onAction }: M
 
   return (
     <View style={styles.container}>
-      {/* Circular icon background */}
-      <View style={[styles.iconCircle, { backgroundColor: colors.accent + '1A' }]}>
+      {/* Circular icon background with subtle depth ring */}
+      <View
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: colors.accentSubtle,
+            borderColor: colors.accentBorder30,
+          },
+        ]}
+      >
         <Text style={styles.iconEmoji}>{emoji}</Text>
       </View>
 
@@ -47,9 +59,11 @@ export function MessageState({ emoji, title, message, actionLabel, onAction }: M
           <View style={{ height: Gap.lg }} />
           <Pressable
             onPress={onAction}
+            android_ripple={{ color: colors.ripple, borderless: false }}
             style={({ pressed }) => [
               styles.button,
-              { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 },
+              { backgroundColor: colors.accent },
+              Platform.OS === 'ios' && pressed && styles.iosPressed,
             ]}
             accessibilityRole="button"
           >
@@ -71,14 +85,15 @@ const styles = StyleSheet.create({
     padding: Gap.xl,
   },
   iconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: Radius.full,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconEmoji: {
-    fontSize: 32,
+    fontSize: 34,
   },
   title: {
     fontSize: 20,
@@ -97,6 +112,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     minWidth: 160,
     alignItems: 'center',
+    overflow: 'hidden',
+  },
+  iosPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
   },
   buttonText: {
     fontSize: 15,

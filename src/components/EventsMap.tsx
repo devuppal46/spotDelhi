@@ -52,7 +52,7 @@ export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: Ev
           <Marker
             key={e.id}
             coordinate={{ latitude: e.lat, longitude: e.lng }}
-            title={`${CATEGORY_META[e.category].emoji} ${e.title}`}
+            title={e.title}
             pinColor={colors.accent}
             onPress={(ev) => {
               ev.stopPropagation();

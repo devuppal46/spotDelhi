@@ -1,17 +1,21 @@
 /**
  * CategoryFilterBar — horizontal scrolling chip row.
- * "All" + 5 categories. Port of Flutter CategoryFilterBar widget.
+ * "All" + 5 categories.
  *
- * Fix (Phase 2): ScrollView flexGrow:0 prevents the bar from expanding
- * vertically on Android. Each chip has a fixed height of 36.
+ * Consumer-grade redesign:
+ * - "All" chip has no emoji (cleaner label)
+ * - 2px bottom indicator line under selected chip
+ * - Android ripple / iOS scale tactile feedback
  */
 
 import React from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  View,
   type ViewStyle,
 } from 'react-native';
 
@@ -32,13 +36,12 @@ export function CategoryFilterBar({ selected, onChanged, style }: CategoryFilter
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[styles.row, { paddingHorizontal: Gap.md }]}
-      // Fix: prevents the ScrollView from taking up more vertical space than needed
       style={[{ flexGrow: 0 }, style]}
     >
-      {/* "All" chip */}
+      {/* "All" chip — no emoji */}
       <Chip
         label="All"
-        emoji="🔍"
+        emoji=""
         isSelected={selected === null}
         onPress={() => onChanged(null)}
         colors={colors}
@@ -73,19 +76,19 @@ function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
   return (
     <Pressable
       onPress={onPress}
+      android_ripple={{ color: colors.ripple, borderless: false }}
       style={({ pressed }) => [
         styles.chip,
         {
           backgroundColor: isSelected ? colors.accent : colors.card,
-          borderColor: isSelected ? colors.accent : colors.outlineVariant,
-          opacity: pressed ? 0.75 : 1,
+          borderColor: isSelected ? colors.accent : colors.cardBorder,
         },
+        Platform.OS === 'ios' && pressed && styles.iosPressed,
       ]}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
     >
-      {/* Explicit fontSize + lineHeight prevents OS emoji scaling on Android */}
-      <Text style={styles.emoji}>{emoji}</Text>
+      {!!emoji && <Text style={styles.emoji}>{emoji}</Text>}
       <Text
         style={[
           styles.label,
@@ -97,6 +100,9 @@ function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
       >
         {label}
       </Text>
+      {isSelected && (
+        <View style={[styles.bottomIndicator, { backgroundColor: colors.onAccent }]} />
+      )}
     </Pressable>
   );
 }
@@ -109,21 +115,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chip: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'center',
     gap: Gap.xs,
     height: 36,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     borderRadius: Radius.full,
     borderWidth: 1,
+    overflow: 'hidden',
+  },
+  iosPressed: {
+    transform: [{ scale: 0.96 }],
+    opacity: 0.9,
   },
   emoji: {
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 18,
   },
   label: {
     fontSize: 14,
     lineHeight: 18,
+  },
+  bottomIndicator: {
+    position: 'absolute',
+    bottom: 3,
+    left: 12,
+    right: 12,
+    height: 2,
+    borderRadius: 1,
   },
 });

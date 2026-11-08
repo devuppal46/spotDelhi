@@ -13,12 +13,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, type LatLng, type MapPressEvent, type MarkerDragStartEndEvent } from 'react-native-maps';
 
 import { MessageState } from '@/components/MessageState';
@@ -65,7 +65,7 @@ export default function LocationPickerScreen() {
   const onDragEnd = (e: MarkerDragStartEndEvent) => setPin(e.nativeEvent.coordinate);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       {/* ── Header ── */}
       <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
         <Pressable

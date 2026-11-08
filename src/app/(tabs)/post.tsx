@@ -3,10 +3,18 @@
  *
  * Client validation mirrors create_event in
  * supabase/migrations/20240003000000_functions.sql (same rules, same messages).
- * The server still re-checks everything and its message is shown via
- * friendlyError() if it rejects (e.g. the 5-per-24h rate limit).
+ *
+ * Redesign:
+ * - Non-sticky header (scrolls with form content)
+ * - Clean text headings without icons/emojis
+ * - 24px Fraunces header with 2px letterSpacing
+ * - Field labels uppercase 12px with letterSpacing: 1
+ * - Ionicons checkmark-circle-outline on submit button
+ * - Tactile press feedback on buttons and chips
+ * - Safe area tab bar clearance (96dp)
  */
 
+import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
@@ -18,19 +26,19 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCreateEvent } from '@/hooks/useEvents';
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
 
@@ -49,7 +57,6 @@ const MSG = {
   location: 'Add a place name (up to 120 characters).',
   capacity: 'Capacity must be between 2 and 500.',
   past: 'The event must start in the future.',
-  // Client-only (the server can't receive an empty value for these):
   category: 'Pick a category.',
   date: 'Pick a date and time.',
 } as const;
@@ -61,7 +68,6 @@ interface FormState {
   description: string;
   category: EventCategory | null;
   startsAt: Date | null;
-  /** Kept as text so a typed "1" can be shown and rejected. */
   capacityText: string;
 }
 
@@ -73,7 +79,6 @@ const EMPTY_FORM: FormState = {
   capacityText: String(CAP_DEFAULT),
 };
 
-/** Default suggestion when opening the picker: next full hour, at least 1h out. */
 function defaultStart(): Date {
   const d = new Date(Date.now() + 60 * 60 * 1000);
   d.setMinutes(0, 0, 0);
@@ -93,7 +98,6 @@ export default function PostScreen() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [iosPickerOpen, setIosPickerOpen] = useState(false);
   const [safetyVisible, setSafetyVisible] = useState(false);
-  // Synchronous guard against double taps before isPending re-renders.
   const submittingRef = useRef(false);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -135,7 +139,7 @@ export default function PostScreen() {
     }
   };
 
-  // ─── Validation ────────────────────────────────────────────────────────────
+  // ─── Validation ────────────────────────────────────────────────────
 
   const validate = (): FieldErrors => {
     const e: FieldErrors = {};
@@ -161,7 +165,7 @@ export default function PostScreen() {
         title: form.title.trim(),
         description: form.description.trim(),
         category: form.category,
-        startsAt: form.startsAt.toISOString(), // UTC
+        startsAt: form.startsAt.toISOString(),
         lat: location.lat,
         lng: location.lng,
         locationName: location.name.trim(),
@@ -214,18 +218,19 @@ export default function PostScreen() {
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface }]}>
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
       >
-        <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-          <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-            Post an event
-          </Text>
-        </View>
-
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          {/* ── Non-sticky Header (scrolls with form) ── */}
+          <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
+            <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+              Post an event
+            </Text>
+          </View>
+
           {/* ── Title ── */}
           <FieldLabel colors={colors} label="Title" counter={`${form.title.length}/${TITLE_MAX}`} />
           <TextInput
@@ -271,13 +276,14 @@ export default function PostScreen() {
                   key={cat}
                   onPress={() => update('category', cat)}
                   disabled={busy}
+                  android_ripple={{ color: colors.ripple, borderless: false }}
                   style={({ pressed }) => [
                     styles.chip,
                     {
                       backgroundColor: selected ? colors.accent : colors.card,
-                      borderColor: selected ? colors.accent : errors.category ? colors.error : colors.outlineVariant,
-                      opacity: pressed ? 0.75 : 1,
+                      borderColor: selected ? colors.accent : errors.category ? colors.error : colors.cardBorder,
                     },
+                    Platform.OS === 'ios' && pressed && styles.iosChipPressed,
                   ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -363,7 +369,7 @@ export default function PostScreen() {
           />
           <FieldError colors={colors} message={errors.location} />
 
-          {/* ── Submit ── */}
+          {/* ── Submit button with checkmark icon ── */}
           <View style={{ height: Gap.lg }} />
           {!!submitError && (
             <Text style={[styles.submitError, { color: colors.error, fontFamily: Fonts.body }]}>
@@ -373,9 +379,12 @@ export default function PostScreen() {
           <Pressable
             onPress={handleSubmit}
             disabled={busy}
+            android_ripple={{ color: colors.ripple, borderless: false }}
             style={({ pressed }) => [
               styles.submitBtn,
-              { backgroundColor: colors.accent, opacity: busy ? 0.7 : pressed ? 0.85 : 1 },
+              Shadow.button,
+              { backgroundColor: colors.accent, opacity: busy ? 0.7 : 1 },
+              Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Post event"
@@ -383,9 +392,17 @@ export default function PostScreen() {
             {busy ? (
               <ActivityIndicator color={colors.onAccent} />
             ) : (
-              <Text style={[styles.submitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-                Post event
-              </Text>
+              <View style={styles.submitRow}>
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={20}
+                  color={colors.onAccent}
+                  style={{ marginRight: Gap.xs + 2 }}
+                />
+                <Text style={[styles.submitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
+                  Post event
+                </Text>
+              </View>
             )}
           </Pressable>
         </ScrollView>
@@ -400,7 +417,7 @@ export default function PostScreen() {
 function inputStyle(colors: SpotColors, hasError: boolean) {
   return {
     backgroundColor: colors.card,
-    borderColor: hasError ? colors.error : colors.outlineVariant,
+    borderColor: hasError ? colors.error : colors.cardBorder,
     color: colors.onSurface,
     fontFamily: Fonts.body,
   };
@@ -409,7 +426,9 @@ function inputStyle(colors: SpotColors, hasError: boolean) {
 function FieldLabel({ colors, label, counter }: { colors: SpotColors; label: string; counter?: string }) {
   return (
     <View style={styles.labelRow}>
-      <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>{label}</Text>
+      <Text style={[styles.label, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
+        {label}
+      </Text>
       {!!counter && (
         <Text style={[styles.counter, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>{counter}</Text>
       )}
@@ -438,13 +457,14 @@ function RowButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      android_ripple={{ color: colors.ripple, borderless: false }}
       style={({ pressed }) => [
         styles.rowBtn,
         {
           backgroundColor: colors.card,
-          borderColor: hasError ? colors.error : colors.outlineVariant,
-          opacity: pressed ? 0.8 : 1,
+          borderColor: hasError ? colors.error : colors.cardBorder,
         },
+        Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -474,9 +494,15 @@ function StepButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      android_ripple={{ color: colors.ripple, borderless: false }}
       style={({ pressed }) => [
         styles.stepBtn,
-        { borderColor: colors.outlineVariant, backgroundColor: colors.card, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+        {
+          borderColor: colors.cardBorder,
+          backgroundColor: colors.card,
+          opacity: disabled ? 0.4 : 1,
+        },
+        Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel={label === '+' ? 'Increase capacity' : 'Decrease capacity'}
@@ -492,21 +518,34 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   header: {
-    paddingHorizontal: Gap.md,
-    paddingTop: Gap.md,
+    paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    marginBottom: Gap.sm,
   },
-  headerTitle: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  scroll: { padding: Gap.md, paddingBottom: Gap.xl * 2 },
+  headerTitle: {
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: 2,
+    fontWeight: '600',
+  },
+  scroll: {
+    padding: Gap.md,
+    paddingBottom: 96, // Tab bar safe clearance
+  },
   labelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
     marginTop: Gap.md,
-    marginBottom: Gap.xs,
+    marginBottom: Gap.xs + 2,
   },
-  label: { fontSize: 14, lineHeight: 20 },
+  label: {
+    fontSize: 12,
+    lineHeight: 16,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
   counter: { fontSize: 12, lineHeight: 16 },
   input: {
     height: ButtonHeight,
@@ -535,6 +574,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: Radius.full,
     borderWidth: 1,
+    overflow: 'hidden',
+  },
+  iosChipPressed: {
+    transform: [{ scale: 0.96 }],
+    opacity: 0.9,
   },
   chipEmoji: { fontSize: 16, lineHeight: 20 },
   chipLabel: { fontSize: 14, lineHeight: 18 },
@@ -546,6 +590,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Gap.md,
+    overflow: 'hidden',
   },
   rowIcon: { fontSize: 16 },
   rowText: { flex: 1, fontSize: 15, lineHeight: 20 },
@@ -558,6 +603,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   stepText: { fontSize: 22, lineHeight: 26 },
   capacityInput: {
@@ -575,6 +621,16 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  submitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   submitText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  iosBtnPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.9,
+  },
 });

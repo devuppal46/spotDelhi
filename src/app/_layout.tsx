@@ -22,6 +22,8 @@ import { useColorScheme } from 'react-native';
 
 import { AuthProvider, useSession } from '@/lib/auth';
 import { DarkColors, LightColors } from '@/lib/theme';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -56,26 +58,29 @@ function AppStack() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.surface },
-      }}
-    >
-      {/* Public route — always available */}
-      <Stack.Screen name="sign-in" />
+    <>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.surface },
+        }}
+      >
+        {/* Public route — always available */}
+        <Stack.Screen name="sign-in" />
 
-      {/* Protected routes — only when signed in */}
-      <Stack.Protected guard={!!session}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="event/[id]/index" />
-        <Stack.Screen name="event/[id]/manage" />
-        <Stack.Screen
-          name="location-picker"
-          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
-        />
-      </Stack.Protected>
-    </Stack>
+        {/* Protected routes — only when signed in */}
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="event/[id]/index" />
+          <Stack.Screen name="event/[id]/manage" />
+          <Stack.Screen
+            name="location-picker"
+            options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+          />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 
@@ -83,10 +88,12 @@ function AppStack() {
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AppStack />
-      </AuthProvider>
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AppStack />
+        </AuthProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }
