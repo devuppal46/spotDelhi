@@ -40,7 +40,7 @@ import {
 import { useSession } from '@/lib/auth';
 import { friendlyError } from '@/lib/format';
 import { Links } from '@/lib/links';
-import { supabase } from '@/lib/supabase';
+import { clearDeletedAccountSession, signOut } from '@/lib/authActions';
 import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
@@ -106,16 +106,12 @@ export default function ProfileScreen() {
     setEditing(false);
   };
 
-  const handleOpenLink = async (url: string) => {
+  const handleOpenLink = async (url: string | null) => {
     try {
-      const canOpen = await Linking.canOpenURL(url);
-      if (canOpen) {
-        await Linking.openURL(url);
-      } else {
-        Alert.alert('Unable to open link', url);
-      }
-    } catch {
-      Alert.alert('Unable to open link', url);
+      if (!url) throw new Error('Our legal pages are not published yet. Please try again later.');
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert('Unable to open link', friendlyError(err));
     }
   };
 
@@ -126,8 +122,12 @@ export default function ProfileScreen() {
         text: 'Sign out',
         style: 'destructive',
         onPress: async () => {
-          await supabase.auth.signOut();
-          queryClient.clear();
+          try {
+            await signOut();
+            queryClient.clear();
+          } catch (err) {
+            Alert.alert('Couldn’t sign out', friendlyError(err));
+          }
         },
       },
     ]);
@@ -582,7 +582,7 @@ function DeleteAccountModal({
     setDeleteError(null);
     try {
       await deleteAccount.mutateAsync();
-      await supabase.auth.signOut();
+      await clearDeletedAccountSession();
       queryClient.clear();
       showToast('Account deleted.');
       onClose();
@@ -605,7 +605,7 @@ function DeleteAccountModal({
       animationType="fade"
       onRequestClose={handleModalClose}
     >
-      <View style={styles.modalBackdrop}>
+      <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
         <View style={[styles.deleteCard, { backgroundColor: colors.card }]}>
           <Text style={[styles.deleteTitle, { color: colors.error, fontFamily: Fonts.display }]}>
             Delete account?
@@ -944,7 +944,6 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: Gap.lg,

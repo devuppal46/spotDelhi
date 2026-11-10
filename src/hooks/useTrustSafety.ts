@@ -4,6 +4,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { eventKeys } from '@/hooks/useEvents';
 
 import {
   blockUser,
@@ -34,6 +35,7 @@ export function useBlockedUsers() {
 // ─── useReportEvent ───────────────────────────────────────────────────────────
 
 export function useReportEvent() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       eventId,
@@ -44,6 +46,9 @@ export function useReportEvent() {
       reason: ReportReason;
       details?: string;
     }) => reportEvent(eventId, reason, details),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventKeys.all });
+    },
   });
 }
 

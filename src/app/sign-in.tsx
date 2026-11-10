@@ -1,8 +1,8 @@
 /**
  * Sign-in screen — email OTP, two-step flow.
  *
- * Step 1: Enter email → "Send code" → supabase.auth.signInWithOtp()
- * Step 2: Enter OTP   → "Verify"    → supabase.auth.verifyOtp()
+ * Step 1: Enter email → "Send code" → sendEmailCode()
+ * Step 2: Enter OTP   → "Verify"    → verifyEmailCode()
  *
  * Consumer-grade redesign:
  * - Centered brand hero with 🔥 flame icon + 40px Fraunces "spot" wordmark
@@ -25,7 +25,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { friendlyError } from '@/lib/format';
-import { supabase } from '@/lib/supabase';
+import { sendEmailCode, verifyEmailCode } from '@/lib/authActions';
 import {
   ButtonHeight,
   Fonts,
@@ -52,6 +52,7 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const verifiedRef = useRef(false);
+  const requestInProgress = useRef(false);
 
   const [cooldown, setCooldown] = useState(0);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -60,6 +61,7 @@ export default function SignInScreen() {
   const normalisedCode = otp.replace(/\D/g, '');
 
   const startCooldown = useCallback(() => {
+    if (cooldownRef.current) clearInterval(cooldownRef.current);
     setCooldown(RESEND_COOLDOWN_S);
     cooldownRef.current = setInterval(() => {
       setCooldown((c) => {
@@ -81,78 +83,67 @@ export default function SignInScreen() {
   // ─── Step 1: send OTP ──────────────────────────────────────────────────────
 
   const handleSendCode = useCallback(async () => {
-    if (loading) return;
+    if (requestInProgress.current) return;
     if (!normalisedEmail) {
       setError('Please enter your email address.');
       return;
     }
+    requestInProgress.current = true;
     setLoading(true);
     setError(null);
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email: normalisedEmail,
-      options: { shouldCreateUser: true },
-    });
-    setLoading(false);
-    if (err) {
+    try {
+      await sendEmailCode(normalisedEmail);
+      verifiedRef.current = false;
+      setOtp('');
+      setStep('otp');
+      startCooldown();
+    } catch (err) {
       setError(friendlyError(err));
-      return;
+    } finally {
+      requestInProgress.current = false;
+      setLoading(false);
     }
-    verifiedRef.current = false;
-    setOtp('');
-    setStep('otp');
-    startCooldown();
-  }, [loading, normalisedEmail, startCooldown]);
-
-  // ─── Step 2: verify OTP ───────────────────────────────────────────────────
+  }, [normalisedEmail, startCooldown]);
 
   const handleVerify = useCallback(async () => {
-    if (loading || verifiedRef.current) return;
-
+    if (requestInProgress.current || verifiedRef.current) return;
     if (!normalisedCode) {
       setError('Please enter the code from your email.');
       return;
     }
-
+    requestInProgress.current = true;
     setLoading(true);
     setError(null);
-
-    const { data, error: err } = await supabase.auth.verifyOtp({
-      email: normalisedEmail,
-      token: normalisedCode,
-      type: 'email',
-    });
-
-    if (err) {
-      console.log('[sign-in] verifyOtp error:', err.status, err.message);
-      setLoading(false);
+    try {
+      await verifyEmailCode(normalisedEmail, normalisedCode);
+      verifiedRef.current = true;
+      setOtp('');
+      // Stack.Protected responds to AuthProvider's session listener.
+    } catch (err) {
       setError(friendlyError(err));
-      return;
+    } finally {
+      requestInProgress.current = false;
+      setLoading(false);
     }
-
-    verifiedRef.current = true;
-    console.log('[sign-in] verify ok, session set:', data.session?.user?.id);
-    setOtp('');
-  }, [loading, normalisedCode, normalisedEmail]);
-
-  // ─── Resend ───────────────────────────────────────────────────────────────
+  }, [normalisedCode, normalisedEmail]);
 
   const handleResend = useCallback(async () => {
-    if (cooldown > 0 || loading) return;
+    if (cooldown > 0 || requestInProgress.current) return;
+    requestInProgress.current = true;
     setLoading(true);
     setError(null);
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email: normalisedEmail,
-      options: { shouldCreateUser: true },
-    });
-    setLoading(false);
-    if (err) {
+    try {
+      await sendEmailCode(normalisedEmail);
+      verifiedRef.current = false;
+      setOtp('');
+      startCooldown();
+    } catch (err) {
       setError(friendlyError(err));
-      return;
+    } finally {
+      requestInProgress.current = false;
+      setLoading(false);
     }
-    verifiedRef.current = false;
-    setOtp('');
-    startCooldown();
-  }, [cooldown, loading, normalisedEmail, startCooldown]);
+  }, [cooldown, normalisedEmail, startCooldown]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
 

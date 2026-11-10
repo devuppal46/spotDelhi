@@ -55,7 +55,7 @@ export default function EventDetailScreen() {
   const router = useRouter();
   const { colors } = useTheme();
 
-  const { data: event, isLoading, isError, error } = useEvent(id ?? '');
+  const { data: event, isLoading, isError, error, refetch } = useEvent(id ?? '');
 
   // ─── Loading ──────────────────────────────────────────────────────────────
 
@@ -80,10 +80,10 @@ export default function EventDetailScreen() {
         </View>
         <MessageState
           emoji="⚠️"
-          title="Event not found"
+          title={isError ? "Couldn't load event" : 'Event not found'}
           message={isError ? friendlyError(error) : 'This event may have been removed.'}
-          actionLabel="Go back"
-          onAction={() => router.back()}
+          actionLabel={isError ? 'Try again' : 'Go back'}
+          onAction={() => { if (isError) void refetch(); else router.back(); }}
         />
       </SafeAreaView>
     );
@@ -295,7 +295,7 @@ function ReportModal({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={styles.reportOverlay}>
+      <View style={[styles.reportOverlay, { backgroundColor: colors.overlay }]}>
         <View style={[styles.reportSheet, { backgroundColor: colors.card }]}>
           <Text style={[styles.reportTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
             Report event
@@ -805,7 +805,6 @@ const styles = StyleSheet.create({
   // Report modal styles
   reportOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'flex-end',
   },
   reportSheet: {

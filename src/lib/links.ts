@@ -5,20 +5,23 @@
  * (Vercel / GitHub Pages). See Phase 4 manual steps.
  */
 
+// Set this to the deployed HTTPS site URL when web/ is published.
+const SITE_URL: string | null = null;
+
 export const Links = {
   /** Root of the public web site. */
-  site: 'https://spot-app.example.com',
+  site: SITE_URL,
 
   /** Privacy policy page. */
-  privacyPolicy: 'https://spot-app.example.com/privacy.html',
+  privacyPolicy: SITE_URL ? `${SITE_URL}/privacy.html` : null,
 
   /** Terms of service page. */
-  terms: 'https://spot-app.example.com/terms.html',
+  terms: SITE_URL ? `${SITE_URL}/terms.html` : null,
 
   /**
    * Account deletion help page — also used in the Play Store
    * "Data safety" account deletion URL.
    */
-  deleteAccount: 'https://spot-app.example.com/delete-account.html',
+  deleteAccount: SITE_URL ? `${SITE_URL}/delete-account.html` : null,
 } as const;
 

@@ -100,7 +100,10 @@ export function spotsLeftLabel(view: EventView): string {
  */
 export function friendlyError(error: unknown): string {
   if (error == null) return 'Something went wrong. Please try again.';
-  const s = String(error);
+  const message = typeof error === 'object' && 'message' in error
+    ? (error as { message: unknown }).message
+    : undefined;
+  const s = typeof message === 'string' ? message : String(error);
   if (
     s.includes('NetworkError') ||
     s.includes('SocketException') ||
@@ -111,9 +114,6 @@ export function friendlyError(error: unknown): string {
     return "Can't reach Spot right now. Check your connection and try again.";
   }
   // Supabase AuthError / PostgrestError have a .message
-  if (typeof error === 'object' && error !== null && 'message' in error) {
-    const msg = (error as { message: unknown }).message;
-    if (typeof msg === 'string' && msg.length > 0) return msg;
-  }
+  if (typeof message === 'string' && message.length > 0) return message;
   return 'Something went wrong. Please try again.';
 }

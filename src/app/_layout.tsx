@@ -66,8 +66,9 @@ function AppStack() {
           contentStyle: { backgroundColor: colors.surface },
         }}
       >
-        {/* Public route — always available */}
-        <Stack.Screen name="sign-in" />
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
 
         {/* Protected routes — only when signed in */}
         <Stack.Protected guard={!!session}>

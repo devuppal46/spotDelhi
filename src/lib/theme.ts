@@ -66,9 +66,11 @@ export interface SpotColors {
   accentSubtle: string;
   accentBorder30: string;
   shadowColor: string;
+  overlay: string;
 }
 
 export const LightColors: SpotColors = {
+  overlay: 'rgba(0,0,0,0.55)',
   accent: ACCENT,
   accentDark: ACCENT_DARK,
   onAccent: '#FFFFFF',
@@ -88,6 +90,7 @@ export const LightColors: SpotColors = {
 };
 
 export const DarkColors: SpotColors = {
+  overlay: 'rgba(0,0,0,0.55)',
   accent: ACCENT,
   accentDark: ACCENT_DARK,
   onAccent: '#FFFFFF',

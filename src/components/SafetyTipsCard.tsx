@@ -40,9 +40,13 @@ export async function checkShowSafetyTips(
   context: 'join' | 'post',
 ): Promise<boolean> {
   const key = KEYS[context];
-  const already = await AsyncStorage.getItem(key);
-  if (already) return false;
-  await AsyncStorage.setItem(key, '1');
+  try {
+    const already = await AsyncStorage.getItem(key);
+    if (already) return false;
+    await AsyncStorage.setItem(key, '1');
+  } catch {
+    // If persistence fails, still show the tips and allow joining/posting.
+  }
   return true;
 }
 
@@ -73,7 +77,7 @@ export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
       onRequestClose={onDismiss}
       statusBarTranslucent
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <View style={[styles.sheet, { backgroundColor: colors.card }]}>
           {/* Header */}
           <Text style={[styles.heading, { color: colors.onSurface, fontFamily: Fonts.display }]}>
@@ -130,7 +134,6 @@ export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'flex-end',
   },
   sheet: {

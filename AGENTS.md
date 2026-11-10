@@ -33,10 +33,12 @@ The owner is a student developer, beginner at app dev. Environment is Windows Po
 - [x] Phase 2: auth (email OTP), real feed, event detail, join/leave, profile
 - [x] Phase 3: post event, location picker, My Events, manage, map view
 - [x] Phase 3 hotfix: fix get_nearby_events paging (LIMIT/OFFSET in CTE before ARRAY_AGG), revoke _build_event_rows from authenticated, auth.tsx INITIAL_SESSION race fix, sign-in double-submit guard
-- [x] Phase 4: trust and safety, account deletion, legal pages (Play Store blockers)
-- [ ] Phase 5: push notifications and reminders
-- [ ] Phase 6: polish, share, filters, tests, resilience
-- [ ] Phase 7: release (Sentry/PostHog, maps key, EAS, Play Console)
+- [x] Phase 4: trust and safety, account deletion, legal pages (store submission blockers)
+- [ ] Phase 5: Google sign-in and PhonePe AppStore identity foundation
+- [ ] Phase 6: notifications, polish, sharing, tests, resilience
+- [ ] Phase 7: PhonePe AppStore release (monitoring, Maps key, EAS, listing, submission)
+
+Review hardening (Phases 0–4): implemented with local TypeScript, regression, and Expo Doctor checks passing. The new `review_hardening` migration still needs the owner's database push and database/device verification. Legal pages remain unpublished. Phase 5 has not started.
 
 ---
 
@@ -48,7 +50,7 @@ The owner is a student developer, beginner at app dev. Environment is Windows Po
 - Brand: accent vermilion `#E4572E`, DM Sans body, Fraunces headings. Light and dark mode both must look right.
 - All Supabase RPC and table calls live ONLY in `src/lib/api.ts`. Screens use hooks in `src/hooks/`. Hooks use TanStack Query with a query key factory. Every mutation invalidates the affected queries.
 - All errors shown to users go through `friendlyError()` in `src/lib/format.ts`. Postgres `raise exception` messages are the user-facing messages, so keep them friendly.
-- Auth: `src/lib/auth.tsx` uses `onAuthStateChange` as the single source of truth. Never `await` a Supabase call inside that callback (deadlock). Route protection uses `Stack.Protected`.
+- Auth: `src/lib/auth.tsx` uses `onAuthStateChange` as the single source of truth. Never `await` a Supabase call inside that callback (deadlock). Route protection uses `Stack.Protected`. Google is the primary sign-in option; email OTP remains available as a fallback.
 - Time: store UTC (timestamptz), display in IST (Asia/Kolkata).
 - Fallback location when GPS is off, denied, or outside Delhi NCR: Connaught Place (28.6315, 77.2167). Delhi box: lat 28.40 to 28.89, lng 76.83 to 77.35.
 - Install packages with `npx expo install` (not plain npm) so versions match SDK 58. TanStack Query is the exception (`npm install`).
@@ -122,7 +124,7 @@ Test checklist: empty form errors, past date rejected, capacity 1 rejected, crea
 
 ### Phase 4: Trust and safety, account deletion, legal pages
 
-Play Store requires report/block for user generated content, in-app account deletion plus a public deletion URL, and a privacy policy URL. Events are meetings between strangers, so safety tips matter.
+A public app-store submission requires report/block controls for user-generated content, in-app account deletion plus a public deletion URL, and a privacy policy URL. Events are meetings between strangers, so safety tips matter.
 
 Migration `<ts>_trust_safety`:
 - `event_reports` (id, event_id fk cascade, reporter_id fk profiles cascade, reason check in ('spam','unsafe','inappropriate','fake','other'), details text max 500, created_at, unique(event_id, reporter_id)).
@@ -136,7 +138,7 @@ App:
 - Event detail: overflow menu with "Report event" (reason picker plus optional details) and "Block host". Confirm dialogs, success toasts.
 - Profile: Settings section with Blocked users (list plus unblock), Privacy Policy and Terms (open URLs from a `src/lib/links.ts` constants file, placeholder until the site is live), Delete account (confirm screen, user types `DELETE`, calls `delete_account`, signs out, clears the Query cache).
 - Meeting safety tips: short card shown on the first Join and on the first Post (flag in AsyncStorage): meet in public places, tell a friend, trust your gut, report anything off.
-- `web/` folder with a plain static site (no framework): `index.html` (landing), `privacy.html`, `terms.html`, `delete-account.html` (explains in-app deletion steps and how to request deletion by email). Use `{{CONTACT_EMAIL}}` and `{{APP_NAME}}` placeholders. Privacy must cover: email, display name, events and RSVPs, location used on-device to find nearby events (user location is not stored on the server, event locations are), Supabase hosting, Resend for email, push tokens (Phase 5), crash and analytics tools (Phase 7), deletion rights. Mention in your summary that these are drafts, not legal advice.
+- `web/` folder with a plain static site (no framework): `index.html` (landing), `privacy.html`, `terms.html`, `delete-account.html` (explains in-app deletion steps and how to request deletion by email). Use `{{CONTACT_EMAIL}}` and `{{APP_NAME}}` placeholders. Privacy must cover: Google and email OTP authentication, email, display name, events and RSVPs, location used on-device to find nearby events (user location is not stored on the server, event locations are), Supabase hosting, Resend for email, push tokens (Phase 6), crash and analytics tools (Phase 7), deletion rights. Mention in your summary that these are drafts, not legal advice.
 
 Manual steps for the user: run `db push` and type generation; fill the contact email in `web/`; deploy `web/` free on Vercel or GitHub Pages; put the real URLs into `src/lib/links.ts`.
 
@@ -144,11 +146,33 @@ Test checklist: report an event 3 times from 3 accounts and it disappears from t
 
 ---
 
-### Phase 5: Push notifications and reminders
+### Phase 5: Google sign-in and PhonePe AppStore identity foundation
+
+Google is the main sign-in path. Email OTP stays available for users who prefer it or cannot use Google. This phase establishes the permanent Android identity before any PhonePe AppStore release work.
+
+STOP AND ASK first: Android package name, app display name, and confirmation that the user can configure the required Google Cloud and Supabase Auth settings. Do not choose the package name. It is permanent after the first store release.
+
+App:
+- Add a prominent `Continue with Google` button above an `or continue with email` divider on `sign-in.tsx`. Keep the existing email OTP flow unchanged below it.
+- Use Supabase Google OAuth with the authorization-code + PKCE flow, opened through Expo's browser flow and returned to the existing custom scheme at `spotrn://auth/callback`. Exchange the returned code for the normal Supabase session; `AuthProvider` remains the only session authority.
+- Add a small auth helper in `src/lib/` and keep all Supabase Auth calls there or in `auth.tsx`; the screen must not implement token exchange logic itself.
+- Add loading, cancellation, browser-return, and friendly error states. Prevent double taps while a Google authorization request is in progress.
+- Existing accounts with the same verified email must continue to reach the same profile. Do not create duplicate profile rows or change RLS.
+
+Manual steps for the user (give exact click paths):
+1. In Google Cloud Console, create or select the project, configure the OAuth consent screen, and create the Web OAuth client used by Supabase.
+2. In Supabase Dashboard, enable the Google provider, enter the client ID and secret, and add the app callback redirect URL. The client secret stays in Supabase and never enters the repo or an Expo public environment variable.
+3. Add the final `spotrn://auth/callback` redirect URL to Supabase Auth's allowed redirects, then test on a physical Android build.
+
+Test checklist: Google button starts the browser flow; success returns to Home with a profile; cancel returns cleanly to sign-in; bad network has a friendly retryable error; email OTP still works; sign out and sign back in with either method; a same-email Google login does not duplicate the profile.
+
+---
+
+### Phase 6: Notifications, polish, sharing, tests, resilience
 
 Android push does not work in Expo Go on SDK 53 and later. This phase needs a development build (`npx expo install expo-dev-client` is already present). Reminders drive retention.
 
-STOP AND ASK first: Android package name (needed for Firebase).
+STOP AND ASK first: Firebase project and FCM service-account setup, because it uses external credentials.
 
 Migration `<ts>_push`:
 - `push_tokens` (token text primary key, user_id fk profiles cascade, platform, updated_at). RLS: users see only their own rows.
@@ -175,10 +199,8 @@ Test checklist: create an event starting in about 1 hour, join with a second acc
 
 ---
 
-### Phase 6: Polish, share, filters, tests, resilience
-
 1. Date filter chips on Home: Today, This weekend, Anytime. Needs new optional args on `get_nearby_events` (`from`, `to`) in a new migration; drop the old signature explicitly, update `api.ts`, hooks, and regenerate types.
-2. Share: share button on event detail using React Native `Share` with a link to `https://<site>/e/<id>` (the `web/` site) and a custom scheme `spot://event/<id>` handled by Expo Router. If you add a public web preview page, it needs an anon-callable `get_public_event(id)` returning only title, category, start time, place name, spots left, and host display name. STOP AND ASK the user before enabling any anon access.
+2. Share: share button on event detail using React Native `Share` with a link to `https://<site>/e/<id>` (the `web/` site) and the existing custom scheme `spotrn://event/<id>` handled by Expo Router. If you add a public web preview page, it needs an anon-callable `get_public_event(id)` returning only title, category, start time, place name, spots left, and host display name. STOP AND ASK the user before enabling any anon access.
 3. Resilience: global offline banner (`@react-native-community/netinfo`), Expo Router `ErrorBoundary` export, retry buttons everywhere, no crash on slow network or denied permissions.
 4. Performance: memoize `EventCard`, `FlatList` tuning (`keyExtractor`, `getItemLayout` if fixed height, `initialNumToRender`), keep the feed page size at 20.
 5. Optional (only if the user says yes): event cover image. Supabase Storage bucket `event-covers` (public read, authenticated write to own folder), `events.cover_url`, compress to about 800 px wide WebP (under 150 KB) with `expo-image-manipulator` before upload, thumbnail in the feed, full image on detail. This protects the 5 GB free egress limit.
@@ -191,9 +213,11 @@ Test checklist: filters change results, sharing opens the app on the right event
 
 ---
 
-### Phase 7: Release (Play Store)
+### Phase 7: PhonePe AppStore release
 
-STOP AND ASK first: Android package name (suggest `com.<yourname>.spot`), app display name, contact email, and Google Maps API key readiness.
+PhonePe AppStore is the first public distribution target. It accepts APK, AAB, and APKS uploads; create a signed production AAB for the store and use APKs only for internal device testing. Google Play is a later distribution channel, not a Phase 7 requirement.
+
+STOP AND ASK first: confirm the already chosen Android package name, app display name, contact email, Google Maps API key readiness, and that the PhonePe AppStore developer account verification is ready.
 
 Code:
 - Remove all temporary `console.log`. Add Sentry (`@sentry/react-native`, follow the Expo setup via `npx expo install` and the config plugin) and PostHog (`posthog-react-native`) with events: `sign_in`, `event_created`, `event_joined`, `event_left`, `event_cancelled`, `report_submitted`. No PII in event properties. DSN and key come from `EXPO_PUBLIC_` env vars (they are public by design). Mention both tools in `web/privacy.html`.
@@ -204,10 +228,10 @@ Code:
 Manual steps for the user (give click paths):
 1. Google Cloud: create a Maps SDK for Android key, restrict it to the package name and the EAS signing SHA-1 (`eas credentials`), set `eas secret:create`.
 2. Supabase: verify the Resend domain, switch custom SMTP sender to it, check Auth rate limits, upgrade to Pro before public launch (free projects pause after a week of inactivity).
-3. `eas build --platform android --profile production`, upload the AAB to Play Console internal testing.
-4. Play Console: developer account ($25 one time), store listing (icon, feature graphic, at least 2 screenshots, descriptions), privacy policy URL, account deletion URL, content rating questionnaire, target audience, and the Data safety form.
-5. New personal developer accounts must run a closed test with at least 12 testers for 14 continuous days before applying for production access. Start recruiting testers (campus societies) as soon as the first build is on internal testing.
+3. Run `eas build --platform android --profile production` and test the resulting signed build on a physical Android phone before upload.
+4. PhonePe AppStore Developer Console: complete developer verification; create the app listing; upload the AAB; add a truthful title, description, category, icon, screenshots, privacy-policy URL, terms URL, and account-deletion URL; review the automatically translated listings before submission.
+5. Submit for PhonePe AppStore review, respond to any review feedback, and retain the signed-release credentials for future version updates. The exact verification documents depend on whether the account is registered as an individual or organisation.
 
-Draft Data safety answers to include in `docs/play-data-safety.md`: collects email, display name, user content (events), approximate and precise location (used to show nearby events, processed on device, not stored with the account), push token and diagnostics; data encrypted in transit; users can request deletion in app and on the web; no data sold; no ads.
+Draft PhonePe AppStore disclosure notes to include in `docs/phonepe-appstore-submission.md`: collects Google account identity or email address for authentication, display name, user content (events), approximate and precise location (used to show nearby events, processed on device, not stored with the account), push token and diagnostics; data encrypted in transit; users can request deletion in app and on the web; no data sold; no ads.
 
-Final pre-launch checklist: seed events refreshed or replaced with real ones, 2 or 3 categories seeded in 2 or 3 neighborhoods first (cold start matters more than code), Crash-free test run on one low-end Android phone and on mobile data.
+Final pre-launch checklist: deployed legal pages have real app and contact details; seed events are refreshed or replaced with real ones; 2 or 3 categories are seeded in 2 or 3 neighborhoods first; Google and email OTP login both work in the signed build; crash-free test run on one low-end Android phone and on mobile data; PhonePe AppStore listing accurately matches the app.

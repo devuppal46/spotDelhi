@@ -32,6 +32,7 @@ import React, {
 import { AppState, type AppStateStatus } from 'react-native';
 
 import type { Session, User } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
 
@@ -53,6 +54,8 @@ const AuthContext = createContext<AuthContextValue>({
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+  const sessionUserId = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const appState = useRef<AppStateStatus>(AppState.currentState as AppStateStatus);
@@ -66,6 +69,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
      * listener delivers the stored session.
      */
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
+      const nextUserId = s?.user.id ?? null;
+      if (sessionUserId.current !== nextUserId) {
+        queryClient.clear();
+        sessionUserId.current = nextUserId;
+      }
       // Update session for ALL events without filtering.
       setSession(s);
       // INITIAL_SESSION fires first — after that we're no longer loading.
@@ -87,7 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       subscription.unsubscribe();
       appStateSub.remove();
     };
-  }, []);
+  }, [queryClient]);
 
   return (
     <AuthContext.Provider value={{ session, user: session?.user ?? null, loading }}>
