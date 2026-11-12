@@ -111,24 +111,19 @@ export default function HomeScreen() {
   // ─── Header & Top Controls (scrolls with feed when in list view) ───────────
   const TopControls = (
     <View style={styles.topControls}>
-      <View style={[styles.header, { backgroundColor: colors.skeletonHighlight, borderBottomColor: colors.cardBorder }]}>
-        <View style={styles.brandGroup}>
-        <View style={[styles.brandDot, { backgroundColor: colors.brand }]} />
-        <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>
-          spot
-        </Text>
-        </View>
-        <View style={[styles.locationLabel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-          <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
-          <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>Delhi NCR</Text>
-        </View>
-      </View>
       {view === 'list' && <View style={styles.intro}>
         <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Make room for real life.'}</Text>
         <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Local plans. New faces. Good times.</Text>
       </View>}
       <View style={styles.discoveryRow}>
-        <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>Explore nearby</Text>
+        <View style={styles.feedHeading}>
+          <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>Explore nearby</Text>
+          {(selectedCategory || dateFilter !== 'anytime') && <Pressable accessibilityRole="button"
+            accessibilityLabel="Clear all event filters" onPress={() => { setSelectedCategory(null); setDateFilter('anytime'); }}
+            style={styles.clearFilters} android_ripple={{ color: colors.ripple }}>
+            <Text style={[styles.clearText, { color: colors.accent }]}>Reset filters</Text>
+          </Pressable>}
+        </View>
         <View style={styles.viewSwitch}>
           <SegmentedControl value={view} onChange={setView} options={[
             { value: 'list', label: 'List', icon: 'list-outline' },
@@ -162,6 +157,18 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+      <View style={[styles.header, { backgroundColor: colors.skeletonHighlight, borderBottomColor: colors.cardBorder }]}>
+        <View style={styles.brandGroup}>
+        <View style={[styles.brandDot, { backgroundColor: colors.brand }]} />
+        <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>
+          spot
+        </Text>
+        </View>
+        <View style={[styles.locationLabel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+          <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
+          <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>Delhi NCR</Text>
+        </View>
+      </View>
       {showSkeletons ? (
         <ScrollView contentContainerStyle={styles.scroll}>
           {TopControls}
@@ -249,6 +256,9 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  feedHeading: { flexShrink: 1 },
+  clearFilters: { minHeight: 36, justifyContent: 'center', paddingRight: Gap.sm },
+  clearText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
   brandGroup: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   brandDot: { width: 8, height: 8, borderRadius: Radius.full },
   locationLabel: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
@@ -278,7 +288,6 @@ const styles = StyleSheet.create({
   },
   header: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: Gap.sm,
     paddingHorizontal: Gap.page,
     flexDirection: 'row',
     alignItems: 'center',

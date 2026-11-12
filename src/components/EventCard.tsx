@@ -22,6 +22,9 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
   const meta = CATEGORY_META[view.category];
   const spotsLabel = spotsLeftLabel(view);
   const spotsColor = isCancelled || isFull ? colors.error : colors.onSurfaceVariant;
+  const date = new Date(view.startsAt);
+  const day = date.toLocaleDateString('en-GB', { day: '2-digit', timeZone: 'Asia/Kolkata' });
+  const month = date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Kolkata' });
   const hasJoined = view.joinedByMe && !isCancelled;
 
   return (
@@ -69,6 +72,12 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
         )}
       </View>
 
+      <View style={styles.eventBody}>
+      <View style={[styles.dateBadge, { backgroundColor: colors.accentSubtle }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.dateDay, { color: colors.accent }]}>{day}</Text>
+        <Text style={[styles.dateMonth, { color: colors.accent }]}>{month}</Text>
+      </View>
+      <View style={styles.eventSummary}>
       {/* ── Title ── */}
       <Text
         style={[
@@ -100,8 +109,13 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
         </Text>
       </View>
 
+      </View>
+      </View>
       {/* ── Bottom row: host + spots pill ── */}
       <View style={[styles.bottomRow, { marginTop: Gap.sm, borderTopColor: colors.cardBorder }]}>
+        <View style={[styles.hostAvatar, { backgroundColor: colors.skeletonHighlight }]}>
+          <Text style={[styles.hostInitial, { color: colors.onSurfaceVariant }]}>{view.hostName.trim().charAt(0).toUpperCase() || '?'}</Text>
+        </View>
         <Text
           style={[styles.hostText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
           numberOfLines={1}
@@ -124,6 +138,13 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
 });
 
 const styles = StyleSheet.create({
+  eventBody: { flexDirection: 'row', alignItems: 'flex-start', gap: Gap.control },
+  eventSummary: { flex: 1, minWidth: 0 },
+  dateBadge: { minWidth: 46, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm, alignItems: 'center', borderRadius: Radius.sm },
+  dateDay: { fontFamily: Fonts.bodySemiBold, fontSize: 20, lineHeight: 25 },
+  dateMonth: { fontFamily: Fonts.bodyMedium, fontSize: 11, lineHeight: 16, textTransform: 'uppercase' },
+  hostAvatar: { width: 24, height: 24, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
+  hostInitial: { fontFamily: Fonts.bodySemiBold, fontSize: 11 },
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
