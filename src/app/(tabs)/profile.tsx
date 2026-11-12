@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/components/ScreenHeading';
 import { Ionicons } from '@expo/vector-icons';
 import { FormInput as TextInput } from '@/components/FormInput';
 /** Profile editing, account settings and trust/safety controls. */
@@ -30,7 +31,7 @@ import { useSession } from '@/lib/auth';
 import { friendlyError } from '@/lib/format';
 import { Links } from '@/lib/links';
 import { clearDeletedAccountSession, signOut } from '@/lib/authActions';
-import { ButtonHeight, Typography, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -136,13 +137,7 @@ export default function ProfileScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* ── Non-sticky Header (scrolls with content) ── */}
-          <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-            <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-              Profile
-            </Text>
-          </View>
-
-          <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>A little about you. A space that feels safe.</Text>
+          <ScreenHeading title="Profile" subtitle="Your identity, preferences and safety." />
           <View style={{ height: Gap.md }} />
 
           {/* ── Monogram Avatar ── */}
@@ -692,7 +687,6 @@ function DeleteAccountModal({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 23, marginTop: Gap.xs },
   safe: {
     flex: 1,
   },
@@ -705,13 +699,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-  },
-  header: {
-    paddingTop: Gap.sm,
-    paddingBottom: Gap.sm,
-  },
-  headerTitle: {
-    ...Typography.heading,
   },
   avatarRing: {
     width: 80,

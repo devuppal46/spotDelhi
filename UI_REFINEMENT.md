@@ -76,3 +76,18 @@ npx expo-doctor@latest
 The existing legal URLs are still unpublished. Device/database verification and deferred release work remain pending as recorded in AGENTS.md. No phase status was marked complete by this UI pass.
 
 Suggested commit: `style: refine Spot screens and accessible shared controls`
+
+## Reference-informed refinement (13 November 2026)
+
+Reviewed public visuals, not signed-in app sessions:
+- Instagram's official feed-control mock (2022): https://about.fb.com/news/2022/03/two-new-ways-to-control-your-instagram-feed/
+- MakeMyTrip's current Google Play screenshot gallery: https://play.google.com/store/apps/details?id=com.makemytrip
+
+Applied compact navigation, explicit feed controls, scan-friendly date/host information, and shared task-screen headings. These are design interpretations of the references, not copies of their layouts. Spot keeps its own palette, typography, classic map pins and compact sizing. No invented social counts, promotional tiles or nonfunctional buttons were added.
+
+Changed Home to keep its brand header outside the scrolling feed; added an active-filter reset; added IST date badges and host monograms to the shared event card; created ScreenHeading for Post, My Events and Profile. NativeWind was not added: the existing token-based StyleSheet system already supports these changes without a styling migration.
+
+Validation: TypeScript (including unused locals), all 13 existing regression tests, source-boundary checks and diff whitespace checks passed. Expo Doctor remains 19/20 because of the three existing patch-version mismatches listed above. Device screenshot review, TalkBack, large text and keyboard checks remain manual; no physical Android device is connected.
+
+Phone checks for this pass: scroll Home and confirm the brand bar stays visible; change category/date and reset; compare date badges with event details in IST; open cards from Home, My Events and Map; check consistent headings and large-text wrapping in every tab.
+Android production JS/Hermes export also passed for this refinement.

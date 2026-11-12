@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/components/ScreenHeading';
 import { Button } from '@/components/Button';
 import { FormInput as TextInput } from '@/components/FormInput';
 /** Event creation. Validation and submission follow the existing create_event contract. */
@@ -24,7 +25,7 @@ import { useCreateEvent } from '@/hooks/useEvents';
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, FilterChip, Typography, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
+import { ButtonHeight, FilterChip, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
 
@@ -211,13 +212,7 @@ export default function PostScreen() {
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {/* ── Non-sticky Header (scrolls with form) ── */}
-          <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-            <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-              Post an event
-            </Text>
-          </View>
-
-          <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Bring people together over something you love.</Text>
+          <ScreenHeading title="Post an event" subtitle="Turn a shared interest into a plan." />
           <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>The idea</Text>
           {/* ── Title ── */}
           <FieldLabel colors={colors} label="Title" counter={`${form.title.length}/${TITLE_MAX}`} />
@@ -480,19 +475,10 @@ function StepButton({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 23, marginTop: Gap.xs, marginBottom: Gap.sm },
   sectionTitle: { fontSize: 20, lineHeight: 30, marginTop: Gap.md },
   publishHint: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.control },
   safe: { flex: 1 },
   flex: { flex: 1 },
-  header: {
-    paddingTop: Gap.sm,
-    paddingBottom: Gap.sm,
-
-  },
-  headerTitle: {
-    ...Typography.heading,
-  },
   scroll: {
     paddingHorizontal: Gap.page,
     paddingBottom: Gap.md,

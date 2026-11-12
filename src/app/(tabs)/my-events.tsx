@@ -1,3 +1,4 @@
+import { ScreenHeading } from '@/components/ScreenHeading';
 /** Hosting and joined events, grouped into upcoming and past plans. */
 
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -18,7 +19,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useHostingEvents, useJoinedEvents } from '@/hooks/useEvents';
 import { friendlyError } from '@/lib/format';
-import { Typography, Fonts, Gap, useTheme } from '@/lib/theme';
+import { Fonts, Gap, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 type Segment = 'hosting' | 'joined';
@@ -67,13 +68,7 @@ export default function MyEventsScreen() {
   // ─── Header & Segmented Control (scrolls with content) ────────────────────
   const ListHeader = (
     <View style={styles.topControls}>
-      <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-        <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-          My events
-        </Text>
-      </View>
-
-      <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Your plans, all in one place.</Text>
+      <ScreenHeading title="My events" subtitle="Your upcoming plans and past gatherings." />
       <SegmentedControl value={segment} onChange={setSegment} options={[
         { value: 'hosting', label: 'Hosting', icon: 'people-outline' },
         { value: 'joined', label: 'Joined', icon: 'ticket-outline' },
@@ -164,17 +159,9 @@ export default function MyEventsScreen() {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 22, marginBottom: Gap.control },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,
-  },
-  header: {
-    paddingTop: Gap.sm,
-    paddingBottom: Gap.sm,
-  },
-  headerTitle: {
-    ...Typography.heading,
   },
   list: {
     paddingHorizontal: Gap.page,
