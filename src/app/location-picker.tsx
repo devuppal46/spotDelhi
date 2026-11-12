@@ -26,13 +26,13 @@ import MapView, { Marker, type LatLng, type MapPressEvent, type MarkerDragStartE
 import { MessageState } from '@/components/MessageState';
 import { resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
 import { getPickedLocation, setPickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, minimalMapStyle, useTheme } from '@/lib/theme';
 
 const NAME_MAX = 120;
 const DELTA = 0.02; // ~2 km view
 
 export default function LocationPickerScreen() {
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
   const router = useRouter();
 
   // Re-opening the picker keeps the previous choice.
@@ -113,6 +113,11 @@ export default function LocationPickerScreen() {
               onPress={onMapPress}
               showsUserLocation={!center.isFallback}
               toolbarEnabled={false}
+              customMapStyle={minimalMapStyle(dark)}
+              showsPointsOfInterests={false}
+              showsTraffic={false}
+              showsBuildings={false}
+              showsIndoors={false}
             >
               {pin && (
                 <Marker coordinate={pin} draggable onDragEnd={onDragEnd} pinColor={colors.accent} />

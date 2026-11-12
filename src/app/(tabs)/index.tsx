@@ -28,35 +28,6 @@ import { CONNAUGHT_PLACE, resolveBrowseLocation, type BrowseLocation } from '@/l
 import { Fonts, Gap, Radius, Typography, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
-// ─── Inline browsing indicator (fallback only, no box/border, no emoji) ───────
-
-function BrowsingBanner({
-  location,
-  onRetry,
-}: {
-  location: BrowseLocation | null;
-  onRetry: () => void;
-}) {
-  const { colors } = useTheme();
-  if (!location || !location.isFallback) return null;
-
-  return (
-    <View style={styles.bannerRow}>
-      <Text style={[styles.bannerText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-        Near Connaught Place · 20 km
-        {location.reason ? ` (${location.reason})` : ''}
-      </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Retry your location" onPress={onRetry} style={styles.retryLocation}>
-        <Text
-          style={[styles.bannerRetry, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}
-        >
-          Retry
-        </Text>
-        </Pressable>
-    </View>
-  );
-}
-
 // ─── Footer spinner (infinite scroll) ────────────────────────────────────────
 
 function LoadMoreFooter() {
@@ -93,13 +64,6 @@ export default function HomeScreen() {
       setLocation(loc);
       setLocationLoading(false);
     });
-  }, []);
-
-  const retryLocation = useCallback(async () => {
-    setLocationLoading(true);
-    const loc = await resolveBrowseLocation();
-    setLocation(loc);
-    setLocationLoading(false);
   }, []);
 
   // Only query once we have a location (avoids a wasted Connaught Place fetch).
@@ -147,18 +111,21 @@ export default function HomeScreen() {
   // ─── Header & Top Controls (scrolls with feed when in list view) ───────────
   const TopControls = (
     <View style={styles.topControls}>
-      <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
+      <View style={[styles.header, { backgroundColor: colors.skeletonHighlight, borderBottomColor: colors.cardBorder }]}>
+        <View style={styles.brandGroup}>
+        <View style={[styles.brandDot, { backgroundColor: colors.brand }]} />
         <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>
           spot
         </Text>
-        <View style={styles.locationLabel}>
+        </View>
+        <View style={[styles.locationLabel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
           <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
           <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>Delhi NCR</Text>
         </View>
       </View>
       {view === 'list' && <View style={styles.intro}>
-        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Good company. Close by.'}</Text>
-        <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Find a reason to head out.</Text>
+        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Make room for real life.'}</Text>
+        <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Local plans. New faces. Good times.</Text>
       </View>}
       <View style={styles.discoveryRow}>
         <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>Explore nearby</Text>
@@ -186,7 +153,6 @@ export default function HomeScreen() {
           </Pressable>
         ))}
       </ScrollView>
-      <BrowsingBanner location={location} onRetry={retryLocation} />
       {isError && !!data && !isFetchNextPageError && (
         <MessageState emoji="⚠️" title="Couldn't refresh events" message={friendlyError(error)}
           actionLabel="Try again" onAction={() => void refetch()} />
@@ -283,11 +249,13 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  locationLabel: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
+  brandGroup: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
+  brandDot: { width: 8, height: 8, borderRadius: Radius.full },
+  locationLabel: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
   locationText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
   intro: { paddingHorizontal: Gap.page, paddingTop: Gap.sm, paddingBottom: Gap.control },
   headline: { ...Typography.heading, fontFamily: Fonts.display },
-  subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.sm },
+  subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.xs },
   discoveryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Gap.sm, paddingHorizontal: Gap.page },
   sectionLabel: { ...Typography.label, fontFamily: Fonts.bodySemiBold },
   viewSwitch: { width: 160 },
@@ -309,6 +277,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   header: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginBottom: Gap.sm,
     paddingHorizontal: Gap.page,
     flexDirection: 'row',
     alignItems: 'center',
@@ -334,20 +304,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.page,
     width: '100%',
     alignSelf: 'center',
-  },
-  retryLocation: { minHeight: 48, paddingHorizontal: Gap.sm, alignSelf: 'flex-start', justifyContent: 'center' },
-  bannerRow: {
-    paddingHorizontal: Gap.page,
-    paddingTop: Gap.xs,
-    paddingBottom: Gap.xs,
-  },
-  bannerText: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  bannerRetry: {
-    fontSize: 13,
-    lineHeight: 18,
   },
   mapControls: { maxHeight: '48%', flexGrow: 0 },
   mapArea: {

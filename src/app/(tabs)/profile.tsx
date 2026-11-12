@@ -30,7 +30,7 @@ import { useSession } from '@/lib/auth';
 import { friendlyError } from '@/lib/format';
 import { Links } from '@/lib/links';
 import { clearDeletedAccountSession, signOut } from '@/lib/authActions';
-import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { ButtonHeight, Typography, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -701,7 +701,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Gap.page,
-    paddingTop: Gap.sm,
     paddingBottom: Gap.md,
     width: '100%',
     maxWidth: 640,
@@ -712,10 +711,7 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.sm,
   },
   headerTitle: {
-    fontSize: 26,
-    lineHeight: 34,
-    letterSpacing: -0.5,
-    fontWeight: '600',
+    ...Typography.heading,
   },
   avatarRing: {
     width: 80,

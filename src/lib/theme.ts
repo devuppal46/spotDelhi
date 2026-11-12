@@ -6,9 +6,9 @@ import { useColorScheme } from 'react-native';
 
 // ─── Accent ──────────────────────────────────────────────────────────────────
 
-/** Spot's single accent colour: warm vermilion, like a festival marigold. */
-export const ACCENT = '#E4572E';
-export const ACCENT_DARK = '#C43E1F';
+/** Burnt terracotta anchors Spot's ivory and charcoal palette. */
+export const ACCENT = '#B64F35';
+export const ACCENT_DARK = '#963C28';
 
 // ─── Gap scale ───────────────────────────────────────────────────────────────
 
@@ -35,6 +35,14 @@ export const Radius = {
 
 export const ButtonHeight = 48;
 export const TouchTarget = 48;
+export const FilterChip = {
+  minHeight: 36,
+  paddingVertical: Gap.xs,
+  paddingHorizontal: Gap.control,
+  fontSize: 12,
+  lineHeight: 18,
+  iconSize: 14,
+} as const;
 export const ContentWidth = 600;
 export const Typography = {
   hero: { fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
@@ -85,42 +93,42 @@ export interface SpotColors {
 export const LightColors: SpotColors = {
   brand: ACCENT,
   overlay: 'rgba(0,0,0,0.55)',
-  accent: ACCENT_DARK,
+  accent: ACCENT,
   accentDark: ACCENT_DARK,
   onAccent: '#FFFFFF',
-  surface: '#FBF8F3',
+  surface: '#F8F5EE',
   card: '#FFFFFF',
-  cardBorder: '#E8DFD4',
-  onSurface: '#1C1B1B',
-  onSurfaceVariant: '#6B5E4E',
-  outlineVariant: '#D9CFC4',
+  cardBorder: '#E5DED3',
+  onSurface: '#292824',
+  onSurfaceVariant: '#70685F',
+  outlineVariant: '#D4CABD',
   error: '#BA1A1A',
-  skeleton: '#E8E1D8',
-  skeletonHighlight: '#F5EFE8',
-  ripple: '#E4572E22',
-  accentSubtle: '#E4572E1A',
-  accentBorder30: '#E4572E4D',
+  skeleton: '#E6DFD4',
+  skeletonHighlight: '#F0EADF',
+  ripple: '#B64F3522',
+  accentSubtle: '#B64F3514',
+  accentBorder30: '#B64F354D',
   shadowColor: '#000000',
 };
 
 export const DarkColors: SpotColors = {
   brand: ACCENT,
   overlay: 'rgba(0,0,0,0.55)',
-  accent: '#F39A78',
+  accent: '#ECA58B',
   accentDark: ACCENT_DARK,
-  onAccent: '#29170F',
-  surface: '#16130F',
-  card: '#221E19',
-  cardBorder: '#443B32',
-  onSurface: '#EDE0D4',
-  onSurfaceVariant: '#A49282',
-  outlineVariant: '#4A4036',
+  onAccent: '#302019',
+  surface: '#1B1B18',
+  card: '#252521',
+  cardBorder: '#424039',
+  onSurface: '#F0E9DE',
+  onSurfaceVariant: '#B9AFA2',
+  outlineVariant: '#514B42',
   error: '#FFB4AB',
-  skeleton: '#3A3530',
-  skeletonHighlight: '#4A433D',
-  ripple: '#E4572E22',
-  accentSubtle: '#E4572E1A',
-  accentBorder30: '#E4572E4D',
+  skeleton: '#35352F',
+  skeletonHighlight: '#404038',
+  ripple: '#ECA58B22',
+  accentSubtle: '#ECA58B18',
+  accentBorder30: '#ECA58B4D',
   shadowColor: '#000000',
 };
 
@@ -157,4 +165,20 @@ export function useTheme(): SpotTheme {
     colors: dark ? DarkColors : LightColors,
     dark,
   };
+}
+
+/** Quiet Google Maps basemap; keep street and neighborhood names for orientation. */
+export function minimalMapStyle(dark: boolean) {
+  const palette = dark ? DarkColors : LightColors;
+  return [
+    { elementType: 'geometry', stylers: [{ color: palette.surface }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: palette.onSurfaceVariant }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: palette.surface }] },
+    { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: palette.card }] },
+    { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: dark ? '#25383C' : '#DCE9E8' }] },
+    { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: dark ? '#263229' : '#E7EBDD' }] },
+  ];
 }

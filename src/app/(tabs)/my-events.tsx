@@ -18,7 +18,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useHostingEvents, useJoinedEvents } from '@/hooks/useEvents';
 import { friendlyError } from '@/lib/format';
-import { Fonts, Gap, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 type Segment = 'hosting' | 'joined';
@@ -174,10 +174,7 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.sm,
   },
   headerTitle: {
-    fontSize: 26,
-    lineHeight: 34,
-    letterSpacing: -0.5,
-    fontWeight: '600',
+    ...Typography.heading,
   },
   list: {
     paddingHorizontal: Gap.page,

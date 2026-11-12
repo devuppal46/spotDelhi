@@ -1,3 +1,4 @@
+import { CATEGORY_META } from '@/lib/categories';
 /**
  * EventsMap — map version of the Home feed.
  * Gets the same events the list shows (no extra fetch). One Marker per event;
@@ -10,7 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { EventCard } from '@/components/EventCard';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Fonts, Gap, Radius, minimalMapStyle, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 interface EventsMapProps {
@@ -23,7 +24,7 @@ interface EventsMapProps {
 const DELTA = 0.12; // ~13 km view, roughly the feed radius around you
 
 export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: EventsMapProps) {
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const withCoords = useMemo(
@@ -45,19 +46,16 @@ export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: Ev
         }}
         showsUserLocation={showsUserLocation}
         toolbarEnabled={false}
+        customMapStyle={minimalMapStyle(dark)}
+        showsPointsOfInterests={false}
+        showsTraffic={false}
+        showsBuildings={false}
+        showsIndoors={false}
         onPress={() => setSelectedId(null)}
       >
         {withCoords.map((e) => (
-          <Marker
-            key={e.id}
-            coordinate={{ latitude: e.lat, longitude: e.lng }}
-            title={e.title}
-            pinColor={colors.accent}
-            onPress={(ev) => {
-              ev.stopPropagation();
-              setSelectedId(e.id);
-            }}
-          />
+          <EventPin key={e.id} event={e} selected={selectedId === e.id}
+            onSelect={() => setSelectedId(e.id)} />
         ))}
       </MapView>
 
@@ -86,6 +84,17 @@ export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: Ev
       )}
     </View>
   );
+}
+
+function EventPin({ event, selected, onSelect }: {
+  event: EventView & { lat: number; lng: number }; selected: boolean; onSelect: () => void;
+}) {
+  const { colors } = useTheme();
+  return <Marker coordinate={{ latitude: event.lat, longitude: event.lng }}
+    pinColor={selected ? colors.accentDark : colors.brand}
+    zIndex={selected ? 2 : 1}
+    accessibilityLabel={`${event.title}, ${CATEGORY_META[event.category].label}`}
+    onPress={ev => { ev.stopPropagation(); onSelect(); }} />;
 }
 
 const styles = StyleSheet.create({

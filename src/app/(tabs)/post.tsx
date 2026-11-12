@@ -24,7 +24,7 @@ import { useCreateEvent } from '@/hooks/useEvents';
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
+import { ButtonHeight, FilterChip, Typography, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
 
@@ -278,7 +278,7 @@ export default function PostScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected, disabled: busy }}
                 >
-                  <Ionicons name={meta.icon} size={18} color={selected ? colors.onAccent : colors.onSurfaceVariant} />
+                  <Ionicons name={meta.icon} size={FilterChip.iconSize} color={selected ? colors.onAccent : colors.onSurfaceVariant} />
                   <Text
                     style={[
                       styles.chipLabel,
@@ -488,17 +488,13 @@ const styles = StyleSheet.create({
   header: {
     paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: Gap.sm,
+
   },
   headerTitle: {
-    fontSize: 26,
-    lineHeight: 34,
-    letterSpacing: -0.5,
-    fontWeight: '600',
+    ...Typography.heading,
   },
   scroll: {
-    padding: Gap.page,
+    paddingHorizontal: Gap.page,
     paddingBottom: Gap.md,
     width: '100%',
     maxWidth: 640,
@@ -540,9 +536,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Gap.xs,
-    minHeight: 48,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: 12,
+    minHeight: FilterChip.minHeight,
+    paddingVertical: FilterChip.paddingVertical,
+    paddingHorizontal: FilterChip.paddingHorizontal,
     borderRadius: Radius.full,
     borderWidth: 1,
     overflow: 'hidden',
@@ -552,7 +548,7 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   chipEmoji: { fontSize: 15, lineHeight: 20 },
-  chipLabel: { fontSize: 14, lineHeight: 18 },
+  chipLabel: { fontSize: FilterChip.fontSize, lineHeight: FilterChip.lineHeight },
   rowBtn: {
     flexDirection: 'row',
     alignItems: 'center',

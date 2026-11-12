@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { FilterChip, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 interface CategoryFilterBarProps {
   selected: EventCategory | null;
@@ -78,7 +78,7 @@ function Chip({ label, icon, isSelected, onPress, colors }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
     >
-      <Ionicons name={icon} size={14} color={isSelected ? colors.onAccent : colors.onSurfaceVariant} />
+      <Ionicons name={icon} size={FilterChip.iconSize} color={isSelected ? colors.onAccent : colors.onSurfaceVariant} />
       <Text
         style={[
           styles.label,
@@ -108,9 +108,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     gap: Gap.xs,
-    minHeight: 36,
-    paddingVertical: Gap.xs,
-    paddingHorizontal: Gap.control,
+    minHeight: FilterChip.minHeight,
+    paddingVertical: FilterChip.paddingVertical,
+    paddingHorizontal: FilterChip.paddingHorizontal,
     borderRadius: Radius.full,
     borderWidth: 1,
     overflow: 'hidden',
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: FilterChip.fontSize,
+    lineHeight: FilterChip.lineHeight,
   },
 });
