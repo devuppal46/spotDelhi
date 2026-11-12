@@ -30,7 +30,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useNearbyEvents } from '@/hooks/useEvents';
 import type { EventCategory } from '@/lib/categories';
-import { friendlyError } from '@/lib/format';
+import { browseDateRange, type DateFilter, friendlyError } from '@/lib/format';
 import { CONNAUGHT_PLACE, resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
 import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
@@ -85,6 +85,13 @@ export default function HomeScreen() {
   const [location, setLocation] = useState<BrowseLocation | null>(null);
   const [locationLoading, setLocationLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [dateFilter, setDateFilter] = useState<DateFilter>('anytime');
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  const range = browseDateRange(dateFilter);
   const [view, setView] = useState<'list' | 'map'>('list');
 
   // Resolve browse location once on mount.
@@ -108,14 +115,15 @@ export default function HomeScreen() {
 
   const {
     data,
-    isLoading,
+    isPending: isLoading,
     isError,
     error,
     refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useNearbyEvents(lat, lng, selectedCategory, !!location);
+    isFetchNextPageError,
+  } = useNearbyEvents(lat, lng, selectedCategory, !!location, range);
 
   const events: EventView[] = data?.pages.flat() ?? [];
 
@@ -132,10 +140,10 @@ export default function HomeScreen() {
   // ─── Infinite scroll ──────────────────────────────────────────────────────
 
   const handleEndReached = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
       void fetchNextPage();
     }
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError]);
 
   const showSkeletons = (isLoading || locationLoading || !location) && events.length === 0;
   const openEvent = useCallback(
@@ -190,7 +198,20 @@ export default function HomeScreen() {
         style={{ paddingTop: Gap.sm }}
       />
 
+      <View style={styles.dateFilters}>
+        {([['anytime', 'Anytime'], ['today', 'Today'], ['weekend', 'This weekend']] as const).map(([value, label]) => (
+          <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: dateFilter === value }}
+            onPress={() => setDateFilter(value)}
+            style={[styles.dateChip, { backgroundColor: dateFilter === value ? colors.accent : colors.card, borderColor: colors.cardBorder }]}>
+            <Text style={{ fontFamily: Fonts.bodyMedium, color: dateFilter === value ? colors.onAccent : colors.onSurface }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <BrowsingBanner location={location} onRetry={retryLocation} />
+      {isError && !!data && !isFetchNextPageError && (
+        <MessageState emoji="⚠️" title="Couldn't refresh events" message={friendlyError(error)}
+          actionLabel="Try again" onAction={() => void refetch()} />
+      )}
     </View>
   );
 
@@ -208,7 +229,7 @@ export default function HomeScreen() {
             <View style={{ height: Gap.md }} />
           </View>
         </ScrollView>
-      ) : isError ? (
+      ) : isError && !data ? (
         <ScrollView contentContainerStyle={styles.scroll}>
           {TopControls}
           <MessageState
@@ -233,6 +254,9 @@ export default function HomeScreen() {
         </View>
       ) : (
         <FlatList
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={7}
           data={events}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
@@ -243,18 +267,21 @@ export default function HomeScreen() {
               emoji="🔍"
               title="No events nearby"
               message={
-                selectedCategory
+                dateFilter !== 'anytime' ? 'No events in this date range within 20 km. Try Anytime.' : selectedCategory
                   ? 'No events in this category within 20 km.'
                   : 'No upcoming events within 20 km of you.'
               }
             />
           }
-          ListFooterComponent={isFetchingNextPage ? <LoadMoreFooter /> : undefined}
+          ListFooterComponent={isFetchingNextPage ? <LoadMoreFooter /> : isFetchNextPageError ? (
+            <MessageState emoji="⚠️" title="Couldn't load more events" message={friendlyError(error)}
+              actionLabel="Try again" onAction={() => void fetchNextPage()} />
+          ) : undefined}
           renderItem={({ item }) => (
             <View style={styles.cardWrapper}>
               <EventCard
                 view={item}
-                onPress={() => openEvent(item.id)}
+                onOpenEvent={openEvent}
               />
             </View>
           )}
@@ -275,6 +302,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  dateFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.sm, paddingHorizontal: Gap.md, paddingVertical: Gap.sm },
+  dateChip: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm },
   safe: {
     flex: 1,
   },

@@ -34,11 +34,11 @@ The owner is a student developer, beginner at app dev. Environment is Windows Po
 - [x] Phase 3: post event, location picker, My Events, manage, map view
 - [x] Phase 3 hotfix: fix get_nearby_events paging (LIMIT/OFFSET in CTE before ARRAY_AGG), revoke _build_event_rows from authenticated, auth.tsx INITIAL_SESSION race fix, sign-in double-submit guard
 - [x] Phase 4: trust and safety, account deletion, legal pages (store submission blockers)
-- [ ] Phase 5: Google sign-in and PhonePe AppStore identity foundation
-- [ ] Phase 6: notifications, polish, sharing, tests, resilience
+- [x] Phase 5: Google sign-in and PhonePe AppStore identity foundation (completed by owner)
+- [ ] Phase 6: notifications, polish, sharing, tests, resilience (non-notification work implemented; DB/device verification pending; notifications deferred by owner)
 - [ ] Phase 7: PhonePe AppStore release (monitoring, Maps key, EAS, listing, submission)
 
-Review hardening (Phases 0–4): implemented with local TypeScript, regression, and Expo Doctor checks passing. The new `review_hardening` migration still needs the owner's database push and database/device verification. Legal pages remain unpublished. Phase 5 has not started.
+Review hardening (Phases 0–4): implemented with local TypeScript, regression, and Expo Doctor checks passing. The new `review_hardening` migration still needs the owner's database push and database/device verification. Legal pages remain unpublished.
 
 ---
 

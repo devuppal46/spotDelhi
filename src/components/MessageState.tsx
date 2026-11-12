@@ -7,6 +7,7 @@
  * - Tactile press feedback on action button
  */
 
+import { Button } from '@/components/Button';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -57,20 +58,7 @@ export function MessageState({ emoji, title, message, actionLabel, onAction }: M
       {!!actionLabel && !!onAction && (
         <>
           <View style={{ height: Gap.lg }} />
-          <Pressable
-            onPress={onAction}
-            android_ripple={{ color: colors.ripple, borderless: false }}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: colors.accent },
-              Platform.OS === 'ios' && pressed && styles.iosPressed,
-            ]}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.buttonText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-              {actionLabel}
-            </Text>
-          </Pressable>
+          <Button label={actionLabel} onPress={onAction} />
         </>
       )}
     </View>
@@ -82,18 +70,22 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Gap.xl,
+    padding: Gap.lg,
+    paddingVertical: Gap.xl,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   iconCircle: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    borderWidth: 2,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconEmoji: {
-    fontSize: 34,
+    fontSize: 28,
   },
   title: {
     fontSize: 20,

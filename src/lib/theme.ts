@@ -1,6 +1,5 @@
 /**
- * Spot design tokens — port of spot_flutter/lib/theme.dart.
- * Light and dark colours, Gap scale, radii, button height, font names.
+ * Spot design system. Warm surfaces, quiet borders and generous touch targets.
  */
 
 import { useColorScheme } from 'react-native';
@@ -16,7 +15,9 @@ export const ACCENT_DARK = '#C43E1F';
 export const Gap = {
   xs: 4,
   sm: 8,
+  control: 12,
   md: 16,
+  page: 20,
   lg: 24,
   xl: 32,
 } as const;
@@ -24,15 +25,25 @@ export const Gap = {
 // ─── Radii ───────────────────────────────────────────────────────────────────
 
 export const Radius = {
-  sm: 8,
-  md: 14,
-  lg: 18,
+  sm: 10,
+  md: 16,
+  lg: 24,
   full: 999,
 } as const;
 
 // ─── Button height ───────────────────────────────────────────────────────────
 
 export const ButtonHeight = 52;
+export const TouchTarget = 48;
+export const ContentWidth = 600;
+export const Typography = {
+  hero: { fontSize: 36, lineHeight: 44, letterSpacing: -0.8 },
+  heading: { fontSize: 30, lineHeight: 38, letterSpacing: -0.5 },
+  title: { fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
+  body: { fontSize: 16, lineHeight: 24 },
+  label: { fontSize: 14, lineHeight: 20 },
+  caption: { fontSize: 12, lineHeight: 18 },
+} as const;
 
 // ─── Font names (loaded via expo-font in _layout.tsx) ────────────────────────
 
@@ -71,12 +82,12 @@ export interface SpotColors {
 
 export const LightColors: SpotColors = {
   overlay: 'rgba(0,0,0,0.55)',
-  accent: ACCENT,
+  accent: ACCENT_DARK,
   accentDark: ACCENT_DARK,
   onAccent: '#FFFFFF',
   surface: '#FBF8F3',
   card: '#FFFFFF',
-  cardBorder: '#D9CFC466',
+  cardBorder: '#E8DFD4',
   onSurface: '#1C1B1B',
   onSurfaceVariant: '#6B5E4E',
   outlineVariant: '#D9CFC4',
@@ -91,12 +102,12 @@ export const LightColors: SpotColors = {
 
 export const DarkColors: SpotColors = {
   overlay: 'rgba(0,0,0,0.55)',
-  accent: ACCENT,
+  accent: '#F39A78',
   accentDark: ACCENT_DARK,
-  onAccent: '#FFFFFF',
+  onAccent: '#29170F',
   surface: '#16130F',
   card: '#221E19',
-  cardBorder: '#4A403666',
+  cardBorder: '#443B32',
   onSurface: '#EDE0D4',
   onSurfaceVariant: '#A49282',
   outlineVariant: '#4A4036',
@@ -113,11 +124,11 @@ export const DarkColors: SpotColors = {
 
 export const Shadow = {
   card: {
-    elevation: 3,
+    elevation: 1,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
   },
   button: {
     elevation: 2,

@@ -13,11 +13,14 @@ import {
   DMSans_700Bold,
 } from '@expo-google-fonts/dm-sans';
 import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import * as Linking from 'expo-linking';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AuthProvider, useSession } from '@/lib/auth';
@@ -25,7 +28,12 @@ import { DarkColors, LightColors } from '@/lib/theme';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-SplashScreen.preventAutoHideAsync();
+export { RouteError as ErrorBoundary } from '@/components/RouteError';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((state) => {
+  setOnline(state.isConnected !== false && state.isInternetReachable !== false);
+}));
 
 const queryClient = new QueryClient();
 
@@ -33,6 +41,14 @@ const queryClient = new QueryClient();
 
 function AppStack() {
   const { session, loading: authLoading } = useSession();
+  const router = useRouter();
+  const navigation = useRootNavigationState();
+  const url = Linking.useURL();
+  const [pendingEvent, setPendingEvent] = useState<string | null>(null);
+  useEffect(() => {
+    const id = url?.match(/^spotrn:\/\/event\/([0-9a-f-]{36})\/?(?:[?#].*)?$/i)?.[1];
+    if (id) setPendingEvent(id);
+  }, [url]);
   const colorScheme = useColorScheme();
   const colors = colorScheme === 'dark' ? DarkColors : LightColors;
 
@@ -48,9 +64,16 @@ function AppStack() {
 
   useEffect(() => {
     if (ready) {
-      SplashScreen.hideAsync();
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [ready]);
+
+  useEffect(() => {
+    if (ready && navigation?.key && session && pendingEvent) {
+      router.replace({ pathname: '/event/[id]', params: { id: pendingEvent } });
+      setPendingEvent(null);
+    }
+  }, [ready, navigation?.key, session, pendingEvent, router]);
 
   if (!ready) {
     // Keep splash visible — don't render anything.
@@ -60,6 +83,7 @@ function AppStack() {
   return (
     <>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      <OfflineBanner />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -80,6 +104,7 @@ function AppStack() {
             options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
           />
         </Stack.Protected>
+        <Stack.Screen name="auth/callback" />
       </Stack>
     </>
   );

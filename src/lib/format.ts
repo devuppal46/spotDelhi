@@ -117,3 +117,16 @@ export function friendlyError(error: unknown): string {
   if (typeof message === 'string' && message.length > 0) return message;
   return 'Something went wrong. Please try again.';
 }
+
+export type DateFilter = 'anytime' | 'today' | 'weekend';
+
+/** IST calendar days, independent of the phone timezone. Weekend = Sat/Sun. */
+export function browseDateRange(filter: DateFilter, now = new Date()): { from?: string; to?: string } {
+  if (filter === 'anytime') return {};
+  const day = new Date(startOfDayIST(now).getTime() - IST_OFFSET_MS);
+  const weekday = toIST(now).getUTCDay();
+  const offset = filter === 'today' || weekday === 0 ? 0 : (6 - weekday + 7) % 7;
+  const days = filter === 'today' || weekday === 0 ? 1 : 2;
+  const from = new Date(day.getTime() + offset * 86_400_000);
+  return { from: from.toISOString(), to: new Date(from.getTime() + days * 86_400_000).toISOString() };
+}

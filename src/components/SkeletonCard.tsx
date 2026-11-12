@@ -7,6 +7,7 @@
  * - Linear left-to-right shimmer sweep via Animated.Value + translateX interpolation
  */
 
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
@@ -14,9 +15,11 @@ import { Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 
 export function SkeletonCard() {
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
   const shimmer = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reducedMotion) return;
     const anim = Animated.loop(
       Animated.timing(shimmer, {
         toValue: 1,
@@ -26,7 +29,7 @@ export function SkeletonCard() {
     );
     anim.start();
     return () => anim.stop();
-  }, [shimmer]);
+  }, [shimmer, reducedMotion]);
 
   const translateX = shimmer.interpolate({
     inputRange: [0, 1],
@@ -59,7 +62,7 @@ export function SkeletonCard() {
   }
 
   return (
-    <View
+    <View accessibilityLabel="Loading events" accessibilityState={{ busy: true }} accessible
       style={[
         styles.card,
         Shadow.card,
@@ -76,10 +79,10 @@ export function SkeletonCard() {
       <Bar width={'100%'} height={22} />
       <View style={{ height: Gap.sm }} />
       {/* title line 2 / time */}
-      <Bar width={180} height={16} />
+      <Bar width={'65%'} height={16} />
       <View style={{ height: Gap.xs }} />
       {/* location */}
-      <Bar width={220} height={16} />
+      <Bar width={'80%'} height={16} />
     </View>
   );
 }
@@ -88,7 +91,8 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    padding: Gap.md,
+    padding: Gap.page,
+    minHeight: 236,
     overflow: 'hidden',
   },
   bar: {

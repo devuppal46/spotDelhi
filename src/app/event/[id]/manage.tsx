@@ -110,7 +110,7 @@ export default function ManageEventScreen() {
     );
   }
 
-  if (!event || eventQuery.isLoading) {
+  if (!event || eventQuery.isPending) {
     return (
       <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         {header}
@@ -213,7 +213,7 @@ export default function ManageEventScreen() {
           </View>
         )}
         ListEmptyComponent={
-          attendees.isLoading ? (
+          attendees.isPending ? (
             <ActivityIndicator color={colors.accent} style={{ marginTop: Gap.lg }} />
           ) : (
             <MessageState

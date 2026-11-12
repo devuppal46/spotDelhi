@@ -83,7 +83,7 @@ function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
           backgroundColor: isSelected ? colors.accent : colors.card,
           borderColor: isSelected ? colors.accent : colors.cardBorder,
         },
-        Platform.OS === 'ios' && pressed && styles.iosPressed,
+        pressed && styles.iosPressed,
       ]}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
@@ -100,9 +100,7 @@ function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
       >
         {label}
       </Text>
-      {isSelected && (
-        <View style={[styles.bottomIndicator, { backgroundColor: colors.onAccent }]} />
-      )}
+
     </Pressable>
   );
 }
@@ -120,7 +118,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     gap: Gap.xs,
-    height: 36,
+    minHeight: 48,
+    paddingVertical: Gap.sm,
     paddingHorizontal: 14,
     borderRadius: Radius.full,
     borderWidth: 1,

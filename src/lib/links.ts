@@ -25,3 +25,9 @@ export const Links = {
   deleteAccount: SITE_URL ? `${SITE_URL}/delete-account.html` : null,
 } as const;
 
+
+/** Falls back to the native link until the public site is configured. */
+export function eventShareLinks(id: string) {
+  const app = `spotrn://event/${encodeURIComponent(id)}`;
+  return { app, web: Links.site ? `${Links.site}/e/${encodeURIComponent(id)}` : null };
+}

@@ -23,6 +23,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -37,6 +38,7 @@ import { useJoinEvent, useLeaveEvent, useEvent } from '@/hooks/useEvents';
 import { useReportEvent, useBlockUser } from '@/hooks/useTrustSafety';
 import { CATEGORY_META } from '@/lib/categories';
 import { friendlyError, formatWhenLong, formatDistance } from '@/lib/format';
+import { eventShareLinks } from '@/lib/links';
 import { showToast } from '@/lib/toast';
 import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import type { ReportReason } from '@/lib/api';
@@ -54,8 +56,9 @@ export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors } = useTheme();
+  const goBack = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
 
-  const { data: event, isLoading, isError, error, refetch } = useEvent(id ?? '');
+  const { data: event, isPending: isLoading, isError, error, refetch } = useEvent(id ?? '');
 
   // ─── Loading ──────────────────────────────────────────────────────────────
 
@@ -63,7 +66,7 @@ export default function EventDetailScreen() {
     return (
       <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         <View style={styles.topBar}>
-          <BackButton colors={colors} onPress={() => router.back()} />
+          <BackButton colors={colors} onPress={goBack} />
         </View>
         <View style={styles.skeletonWrap}>
           <SkeletonCard />
@@ -76,14 +79,14 @@ export default function EventDetailScreen() {
     return (
       <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         <View style={styles.topBar}>
-          <BackButton colors={colors} onPress={() => router.back()} />
+          <BackButton colors={colors} onPress={goBack} />
         </View>
         <MessageState
           emoji="⚠️"
           title={isError ? "Couldn't load event" : 'Event not found'}
           message={isError ? friendlyError(error) : 'This event may have been removed.'}
           actionLabel={isError ? 'Try again' : 'Go back'}
-          onAction={() => { if (isError) void refetch(); else router.back(); }}
+          onAction={() => { if (isError) void refetch(); else goBack(); }}
         />
       </SafeAreaView>
     );
@@ -93,10 +96,22 @@ export default function EventDetailScreen() {
     <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.topBar}>
-          <BackButton colors={colors} onPress={() => router.back()} />
+          <BackButton colors={colors} onPress={goBack} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Share event"
+            style={[styles.circleBtn, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+            onPress={async () => {
+              try {
+                const links = eventShareLinks(event.id);
+                await Share.share({ message: `${event.title}\n${formatWhenLong(event.startsAt)}\n${event.locationName}\n${links.web ? `${links.web}\nOpen in Spot: ` : ''}${links.app}` });
+              } catch (err) {
+                Alert.alert('Could not share event', friendlyError(err));
+              }
+            }}>
+            <Ionicons name="share-outline" size={20} color={colors.onSurface} />
+          </Pressable>
           {/* Overflow menu — only for non-hosts */}
           {!event.hostedByMe && (
-            <OverflowMenu event={event} colors={colors} onBlockSuccess={() => router.back()} />
+            <OverflowMenu event={event} colors={colors} onBlockSuccess={goBack} />
           )}
         </View>
         <EventDetail

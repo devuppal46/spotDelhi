@@ -63,6 +63,8 @@ export interface NearbyEventsArgs {
   category?: EventView['category'] | null;
   limit?: number;
   offset?: number;
+  from?: string;
+  to?: string;
 }
 
 /** Maps UI category → DB category string. */
@@ -80,6 +82,8 @@ export async function getNearbyEvents(args: NearbyEventsArgs): Promise<EventView
     p_category: toDbCategory(args.category) ?? null,
     p_limit: args.limit ?? 20,
     p_offset: args.offset ?? 0,
+    p_from: args.from ?? null,
+    p_to: args.to ?? null,
   });
   if (error) throw error;
   return ((data as DbRow[]) ?? []).map(rowToView);

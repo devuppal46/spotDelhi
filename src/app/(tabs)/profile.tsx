@@ -59,7 +59,7 @@ export default function ProfileScreen() {
   const profile = useDisplayName(user?.id);
   const updateName = useUpdateDisplayName(user?.id);
   const displayName = profile.data ?? '';
-  const loadingProfile = profile.isLoading;
+  const loadingProfile = profile.isPending;
   const saving = updateName.isPending;
 
   const [editName, setEditName] = useState('');
@@ -446,7 +446,7 @@ function BlockedUsersModal({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
-  const { data: blockedList, isLoading, isError, error, refetch } = useBlockedUsers();
+  const { data: blockedList, isPending: isLoading, isError, error, refetch } = useBlockedUsers();
   const unblock = useUnblockUser();
 
   const handleUnblock = (id: string, name: string) => {

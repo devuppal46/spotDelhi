@@ -158,7 +158,7 @@ export default function MyEventsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
-      {query.isLoading ? (
+      {query.isPending ? (
         <ScrollView contentContainerStyle={styles.list}>
           {ListHeader}
           {[0, 1, 2].map((i) => (
@@ -180,6 +180,9 @@ export default function MyEventsScreen() {
         </ScrollView>
       ) : (
         <SectionList
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={7}
           sections={sections}
           keyExtractor={(item) => item.id}
           contentContainerStyle={[styles.list, events.length === 0 && styles.emptyList]}
@@ -197,7 +200,7 @@ export default function MyEventsScreen() {
           renderItem={({ item, section }) => (
             <View style={styles.cardWrapper}>
               <View style={section.isPast || item.status === 'cancelled' ? styles.pastDimmed : undefined}>
-                <EventCard view={item} onPress={() => openEvent(item.id)} />
+                <EventCard view={item} onOpenEvent={openEvent} />
               </View>
             </View>
           )}

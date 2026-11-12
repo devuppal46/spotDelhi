@@ -325,11 +325,13 @@ export type Database = {
       get_nearby_events: {
         Args: {
           p_category?: Database["public"]["Enums"]["event_category"]
+          p_from?: string
           p_lat: number
           p_limit?: number
           p_lng: number
           p_offset?: number
           p_radius_km: number
+          p_to?: string
         }
         Returns: Database["public"]["CompositeTypes"]["event_row"][]
         SetofOptions: {

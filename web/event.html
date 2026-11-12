@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Open event in Spot</title><style>
+    :root {
+      --bg: #FBF8F3;
+      --card: #FFFFFF;
+      --text: #1C1B1B;
+      --muted: #6B5E4E;
+      --border: #D9CFC4;
+      --accent: #E4572E;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16130F;
+        --card: #221E19;
+        --text: #EDE0D4;
+        --muted: #A49282;
+        --border: #4A4036;
+        --accent: #E4572E;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 680px;
+      width: 100%;
+      margin: 40px auto;
+    }
+    header {
+      margin-bottom: 32px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(228, 87, 46, 0.12);
+      color: var(--accent);
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 36px;
+      line-height: 1.2;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    p.lead {
+      font-size: 18px;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .card h2 {
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+    .card p {
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 12px 24px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    footer {
+      margin-top: auto;
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      margin: 0 8px;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style></head><body><main class="container"><h1>Meet up on Spot</h1><p>Open this event in the Android app. Sign in to see the details.</p><p><a id="open" hidden>Open in Spot</a></p><p id="help">Spot must be installed on your phone to open the event.</p><a href="/index.html">About Spot</a></main><script>
+const match = location.pathname.match(/\/e\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
+const id = match?.[1];
+if (id) { const link = document.getElementById('open'); link.href = 'spotrn://event/' + id; link.hidden = false; }
+else { document.getElementById('help').textContent = 'This event link is invalid. Ask the host to share it again.'; }
+</script></body></html>
