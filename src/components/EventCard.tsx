@@ -101,7 +101,7 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
       </View>
 
       {/* ── Bottom row: host + spots pill ── */}
-      <View style={[styles.bottomRow, { marginTop: Gap.md, borderTopColor: colors.cardBorder }]}>
+      <View style={[styles.bottomRow, { marginTop: Gap.control, borderTopColor: colors.cardBorder }]}>
         <Text
           style={[styles.hostText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
           numberOfLines={1}
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    padding: Gap.page,
+    padding: Gap.md,
     overflow: 'hidden',
   },
   cancelledCard: {
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   },
   bottomRow: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: Gap.md,
+    paddingTop: Gap.control,
     flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',

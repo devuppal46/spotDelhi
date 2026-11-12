@@ -305,7 +305,7 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
         </Text>
       )}
 
-      <View style={{ height: Gap.lg }} />
+      <View style={{ height: Gap.md }} />
 
       <Pressable
         onPress={onSend}
@@ -364,7 +364,7 @@ function OtpStep({
         <Text style={{ color: colors.onSurface, fontFamily: Fonts.bodyMedium }}>{email}</Text>
       </Text>
 
-      <View style={{ height: Gap.lg }} />
+      <View style={{ height: Gap.md }} />
 
       <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
         One-time code
@@ -400,7 +400,7 @@ function OtpStep({
         </Text>
       )}
 
-      <View style={{ height: Gap.lg }} />
+      <View style={{ height: Gap.md }} />
 
       <Pressable
         onPress={onVerify}
@@ -447,7 +447,7 @@ function OtpStep({
         </Text>
       </Pressable>
 
-      <View style={{ height: Gap.lg }} />
+      <View style={{ height: Gap.md }} />
 
       <Pressable
         onPress={onBack}
@@ -469,14 +469,14 @@ function OtpStep({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   kav: { flex: 1 },
-  scroll: { flexGrow: 1, paddingHorizontal: Gap.lg, paddingVertical: Gap.lg, justifyContent: 'center' },
+  scroll: { flexGrow: 1, paddingHorizontal: Gap.lg, paddingVertical: Gap.md, justifyContent: 'center' },
   content: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   brandRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   brandMark: { width: 36, height: 36, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   wordmark: { fontSize: 32, lineHeight: 40 },
   locationPill: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, marginLeft: 'auto' },
   locationText: { fontSize: 12, letterSpacing: 1 },
-  brandHero: { paddingTop: Gap.xl, paddingBottom: Gap.lg },
+  brandHero: { paddingTop: Gap.md, paddingBottom: Gap.md },
   eyebrow: { fontSize: 10, letterSpacing: 1.5, marginBottom: Gap.sm },
   heroTitle: { fontSize: 36, lineHeight: 42, letterSpacing: -1 },
   tagline: { fontSize: 14, lineHeight: 22, marginTop: Gap.md, maxWidth: 340 },
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: 25, lineHeight: 32, marginBottom: Gap.xs },
   cardSubtitle: { fontSize: 13, lineHeight: 20, marginBottom: Gap.lg },
   googleButton: { flexDirection: 'row', gap: Gap.sm, paddingHorizontal: Gap.md },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm, marginVertical: Gap.lg },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm, marginVertical: Gap.md },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
   divider: { fontSize: 11 },
   form: { width: '100%' },

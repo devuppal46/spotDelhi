@@ -84,8 +84,8 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    padding: Gap.page,
-    minHeight: 236,
+    padding: Gap.md,
+    minHeight: 220,
     overflow: 'hidden',
   },
   bar: {

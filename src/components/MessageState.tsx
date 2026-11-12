@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: Gap.lg,
-    paddingVertical: Gap.xl,
+    paddingVertical: Gap.md,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',

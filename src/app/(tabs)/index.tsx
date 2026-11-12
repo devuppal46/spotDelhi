@@ -157,7 +157,7 @@ export default function HomeScreen() {
         </View>
       </View>
       {view === 'list' && <View style={styles.intro}>
-        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Good company.\nClose by.'}</Text>
+        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Good company. Close by.'}</Text>
         <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Find a reason to head out.</Text>
       </View>}
       <View style={styles.discoveryRow}>
@@ -205,7 +205,7 @@ export default function HomeScreen() {
                 <SkeletonCard />
               </View>
             ))}
-            <View style={{ height: Gap.md }} />
+            <View style={{ height: Gap.control }} />
           </View>
         </ScrollView>
       ) : isError && !data ? (
@@ -239,7 +239,7 @@ export default function HomeScreen() {
           data={events}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          ItemSeparatorComponent={() => <View style={{ height: Gap.md }} />}
+          ItemSeparatorComponent={() => <View style={{ height: Gap.control }} />}
           ListHeaderComponent={TopControls}
           ListEmptyComponent={
             <MessageState
@@ -285,8 +285,8 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   locationLabel: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
   locationText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
-  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.md, paddingBottom: Gap.lg },
-  headline: { ...Typography.hero, fontFamily: Fonts.display },
+  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.sm, paddingBottom: Gap.control },
+  headline: { ...Typography.heading, fontFamily: Fonts.display },
   subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.sm },
   discoveryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Gap.sm, paddingHorizontal: Gap.page },
   sectionLabel: { ...Typography.label, fontFamily: Fonts.bodySemiBold },
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scroll: {
-    paddingBottom: 88,
+    paddingBottom: Gap.md,
   },
   topControls: {
     marginBottom: Gap.md,

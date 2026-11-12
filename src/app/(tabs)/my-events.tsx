@@ -112,7 +112,7 @@ export default function MyEventsScreen() {
           sections={sections}
           keyExtractor={(item) => item.id}
           contentContainerStyle={[styles.list, events.length === 0 && styles.emptyList]}
-          ItemSeparatorComponent={() => <View style={{ height: Gap.md }} />}
+          ItemSeparatorComponent={() => <View style={{ height: Gap.control }} />}
           ListHeaderComponent={ListHeader}
           renderSectionHeader={({ section }) =>
             (
@@ -164,7 +164,7 @@ export default function MyEventsScreen() {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, marginBottom: Gap.lg },
+  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, marginBottom: Gap.control },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: Gap.page,
-    paddingBottom: Gap.xl,
+    paddingBottom: Gap.md,
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   sectionHeader: {
-    paddingTop: Gap.lg,
+    paddingTop: Gap.md,
     paddingBottom: Gap.sm,
     alignSelf: 'flex-start',
   },

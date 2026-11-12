@@ -143,7 +143,7 @@ export default function ProfileScreen() {
           </View>
 
           <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>A little about you. A space that feels safe.</Text>
-          <View style={{ height: Gap.lg }} />
+          <View style={{ height: Gap.md }} />
 
           {/* ── Monogram Avatar ── */}
           <View style={[styles.avatarRing, { borderColor: colors.accentBorder30 }]}>
@@ -163,7 +163,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <View style={{ height: Gap.lg }} />
+          <View style={{ height: Gap.md }} />
 
           {/* ── Display name ── */}
           <View
@@ -299,7 +299,7 @@ export default function ProfileScreen() {
           </View>
 
           {/* ── Settings Section ── */}
-          <View style={{ height: Gap.lg }} />
+          <View style={{ height: Gap.md }} />
           <Text style={[styles.sectionHeading, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
             SETTINGS & SAFETY
           </Text>
@@ -388,9 +388,9 @@ export default function ProfileScreen() {
           </View>
 
           {/* ── Spacing and hairline divider before destructive sign out ── */}
-          <View style={{ height: Gap.lg }} />
+          <View style={{ height: Gap.md }} />
           <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
-          <View style={{ height: Gap.lg }} />
+          <View style={{ height: Gap.md }} />
 
           {/* ── Sign out ── */}
           <Pressable
@@ -409,7 +409,7 @@ export default function ProfileScreen() {
             </Text>
           </Pressable>
 
-          <View style={{ height: Gap.xl }} />
+          <View style={{ height: Gap.sm }} />
         </ScrollView>
 
         {/* ── Blocked Users Modal ── */}
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Gap.page,
     paddingTop: Gap.sm,
-    paddingBottom: Gap.xl,
+    paddingBottom: Gap.md,
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',

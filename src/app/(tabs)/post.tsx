@@ -481,7 +481,7 @@ function StepButton({
 
 const styles = StyleSheet.create({
   subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 23, marginTop: Gap.xs, marginBottom: Gap.sm },
-  sectionTitle: { fontSize: 22, lineHeight: 30, marginTop: Gap.lg },
+  sectionTitle: { fontSize: 22, lineHeight: 30, marginTop: Gap.md },
   publishHint: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.control },
   safe: { flex: 1 },
   flex: { flex: 1 },
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     padding: Gap.page,
-    paddingBottom: Gap.xl,
+    paddingBottom: Gap.md,
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
-    marginTop: Gap.md,
+    marginTop: Gap.control,
     marginBottom: Gap.xs + 2,
   },
   label: {
