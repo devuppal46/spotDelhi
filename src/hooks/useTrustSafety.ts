@@ -1,3 +1,4 @@
+import { trackEvent } from '@/lib/monitoring';
 /**
  * TanStack Query hooks for trust & safety:
  * report event, block/unblock user, get blocked users, delete account.
@@ -47,6 +48,7 @@ export function useReportEvent() {
       details?: string;
     }) => reportEvent(eventId, reason, details),
     onSuccess: () => {
+      trackEvent('report_submitted');
       void queryClient.invalidateQueries({ queryKey: eventKeys.all });
     },
   });

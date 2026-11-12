@@ -1,3 +1,5 @@
+import { initializeMonitoring } from '@/lib/monitoring';
+import * as Sentry from '@sentry/react-native';
 /**
  * Root layout — loads fonts, waits for auth session, holds splash screen
  * until BOTH are ready, then gates routes with Stack.Protected.
@@ -29,6 +31,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export { RouteError as ErrorBoundary } from '@/components/RouteError';
+
+initializeMonitoring();
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((state) => {
@@ -112,7 +116,7 @@ function AppStack() {
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
@@ -123,3 +127,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

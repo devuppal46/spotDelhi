@@ -41,3 +41,12 @@ example
 # generated native folders
 /ios
 /android
+
+# Release credentials (keep these out of Git)
+.env
+.env.*
+!.env.example
+google-services.json
+*service-account*.json
+credentials.json
+*.keystore

@@ -1,3 +1,4 @@
+import { trackEvent } from '@/lib/monitoring';
 /**
  * TanStack Query hooks for event data.
  *
@@ -156,7 +157,7 @@ export function useJoinEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) => joinEvent(eventId),
-    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+    onSuccess: (data) => { trackEvent('event_joined'); invalidateEventQueries(queryClient, data); },
   });
 }
 
@@ -164,7 +165,7 @@ export function useLeaveEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) => leaveEvent(eventId),
-    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+    onSuccess: (data) => { trackEvent('event_left'); invalidateEventQueries(queryClient, data); },
   });
 }
 
@@ -172,7 +173,7 @@ export function useCreateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: CreateEventArgs) => createEvent(args),
-    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+    onSuccess: (data) => { trackEvent('event_created'); invalidateEventQueries(queryClient, data); },
   });
 }
 
@@ -180,6 +181,6 @@ export function useCancelEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) => cancelEvent(eventId),
-    onSuccess: (data) => invalidateEventQueries(queryClient, data),
+    onSuccess: (data) => { trackEvent('event_cancelled'); invalidateEventQueries(queryClient, data); },
   });
 }

@@ -1,3 +1,4 @@
+import { resetAnalytics, trackEvent } from '@/lib/monitoring';
 /**
  * Auth context — wraps the Supabase session lifecycle.
  *
@@ -70,6 +71,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
      */
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
       const nextUserId = s?.user.id ?? null;
+      if (event === 'SIGNED_IN' && nextUserId && sessionUserId.current !== nextUserId) trackEvent('sign_in');
+      if (event === 'SIGNED_OUT') resetAnalytics();
       if (sessionUserId.current !== nextUserId) {
         queryClient.clear();
         sessionUserId.current = nextUserId;
