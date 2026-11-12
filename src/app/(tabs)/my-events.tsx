@@ -164,7 +164,7 @@ export default function MyEventsScreen() {
 }
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, marginBottom: Gap.control },
+  subtitle: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 22, marginBottom: Gap.control },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,
@@ -174,8 +174,8 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.sm,
   },
   headerTitle: {
-    fontSize: 30,
-    lineHeight: 38,
+    fontSize: 26,
+    lineHeight: 34,
     letterSpacing: -0.5,
     fontWeight: '600',
   },

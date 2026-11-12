@@ -276,14 +276,14 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   headerTitle: {
-    fontSize: 30,
-    lineHeight: 38,
+    fontSize: 26,
+    lineHeight: 34,
     letterSpacing: -0.5,
     fontWeight: '600',
   },
   pad: { padding: Gap.page, width: '100%', maxWidth: 640, alignSelf: 'center' },
   grow: { flexGrow: 1 },
-  eventTitle: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  eventTitle: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
   sub: { fontSize: 14, lineHeight: 20, marginTop: Gap.xs },
   countPill: {
     alignSelf: 'flex-start',
@@ -310,8 +310,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 15, lineHeight: 20 },
-  name: { fontSize: 15, lineHeight: 20 },
+  avatarText: { fontSize: 14, lineHeight: 20 },
+  name: { fontSize: 14, lineHeight: 20 },
   joined: { fontSize: 12, lineHeight: 16 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
   cancelBtn: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  cancelText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  cancelText: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   iosBtnPressed: {
     transform: [{ scale: 0.98 }],
     opacity: 0.9,

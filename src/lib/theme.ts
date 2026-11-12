@@ -26,22 +26,22 @@ export const Gap = {
 
 export const Radius = {
   sm: 10,
-  md: 16,
-  lg: 24,
+  md: 12,
+  lg: 20,
   full: 999,
 } as const;
 
 // ─── Button height ───────────────────────────────────────────────────────────
 
-export const ButtonHeight = 52;
+export const ButtonHeight = 48;
 export const TouchTarget = 48;
 export const ContentWidth = 600;
 export const Typography = {
-  hero: { fontSize: 36, lineHeight: 44, letterSpacing: -0.8 },
-  heading: { fontSize: 30, lineHeight: 38, letterSpacing: -0.5 },
-  title: { fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
-  body: { fontSize: 16, lineHeight: 24 },
-  label: { fontSize: 14, lineHeight: 20 },
+  hero: { fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
+  heading: { fontSize: 26, lineHeight: 34, letterSpacing: -0.5 },
+  title: { fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
+  body: { fontSize: 15, lineHeight: 22 },
+  label: { fontSize: 13, lineHeight: 18 },
   caption: { fontSize: 12, lineHeight: 18 },
 } as const;
 

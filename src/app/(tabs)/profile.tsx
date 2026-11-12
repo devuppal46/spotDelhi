@@ -692,7 +692,7 @@ function DeleteAccountModal({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 23, marginTop: Gap.xs },
+  subtitle: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 23, marginTop: Gap.xs },
   safe: {
     flex: 1,
   },
@@ -712,8 +712,8 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.sm,
   },
   headerTitle: {
-    fontSize: 30,
-    lineHeight: 38,
+    fontSize: 26,
+    lineHeight: 34,
     letterSpacing: -0.5,
     fontWeight: '600',
   },
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarMonogram: {
-    fontSize: 28,
+    fontSize: 25,
     lineHeight: 34,
     fontWeight: '600',
     textAlign: 'center',
@@ -770,7 +770,7 @@ const styles = StyleSheet.create({
   },
   nameText: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
   },
   editPressable: {
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   emailText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 21,
   },
   input: {
@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: Radius.sm,
     paddingHorizontal: Gap.sm + 4,
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
   errorText: {
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cancelBtnText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
   saveBtn: {
@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   saveBtnText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
   settingRow: {
@@ -846,12 +846,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   settingIcon: {
-    fontSize: 18,
+    fontSize: 17,
     width: 26,
   },
   settingLabel: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
   settingChevron: {
@@ -871,7 +871,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   signOutText: {
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
     fontWeight: '600',
   },
@@ -892,7 +892,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '600',
     lineHeight: 28,
   },
@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   closeBtnText: {
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
   },
   centerBox: {
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
     marginBottom: Gap.sm,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 17,
     lineHeight: 24,
     marginBottom: Gap.xs,
   },
@@ -942,7 +942,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   blockedName: {
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
   },
   unblockBtn: {
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
     padding: Gap.lg,
   },
   deleteTitle: {
-    fontSize: 22,
+    fontSize: 20,
     lineHeight: 28,
     fontWeight: '600',
     marginBottom: Gap.xs,
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   deleteBtnText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
 });

@@ -173,19 +173,19 @@ export default function HomeScreen() {
       <CategoryFilterBar
         selected={selectedCategory}
         onChanged={setSelectedCategory}
-        style={{ paddingTop: Gap.sm }}
+        style={{ paddingTop: Gap.xs }}
       />
 
-      <View style={styles.dateFilters}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateFilters} style={{ flexGrow: 0 }}>
         {([['anytime', 'Anytime'], ['today', 'Today'], ['weekend', 'This weekend']] as const).map(([value, label]) => (
           <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: dateFilter === value }}
             android_ripple={{ color: colors.ripple }}
             onPress={() => setDateFilter(value)}
             style={[styles.dateChip, { backgroundColor: dateFilter === value ? colors.accentSubtle : colors.surface, borderColor: dateFilter === value ? colors.accentBorder30 : colors.cardBorder }]}>
-            <Text style={{ fontFamily: Fonts.bodyMedium, color: dateFilter === value ? colors.accent : colors.onSurfaceVariant }}>{label}</Text>
+            <Text style={{ fontFamily: Fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: dateFilter === value ? colors.accent : colors.onSurfaceVariant }}>{label}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       <BrowsingBanner location={location} onRetry={retryLocation} />
       {isError && !!data && !isFetchNextPageError && (
         <MessageState emoji="⚠️" title="Couldn't refresh events" message={friendlyError(error)}
@@ -290,9 +290,9 @@ const styles = StyleSheet.create({
   subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.sm },
   discoveryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Gap.sm, paddingHorizontal: Gap.page },
   sectionLabel: { ...Typography.label, fontFamily: Fonts.bodySemiBold },
-  viewSwitch: { minWidth: 190 },
-  dateFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.sm, paddingHorizontal: Gap.md, paddingVertical: Gap.sm },
-  dateChip: { minHeight: 48, justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm },
+  viewSwitch: { width: 160 },
+  dateFilters: { flexDirection: 'row', gap: Gap.sm, paddingHorizontal: Gap.page, paddingVertical: Gap.xs },
+  dateChip: { minHeight: 36, justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm },
   safe: {
     flex: 1,
   },
@@ -303,12 +303,13 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.md,
   },
   topControls: {
-    marginBottom: Gap.md,
+    marginBottom: Gap.sm,
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
   },
   header: {
+    paddingHorizontal: Gap.page,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
     gap: Gap.sm,
   },
   wordmark: {
-    fontSize: 28,
+    fontSize: 25,
     lineHeight: 34,
     fontWeight: '600',
   },
@@ -336,8 +337,8 @@ const styles = StyleSheet.create({
   },
   retryLocation: { minHeight: 48, paddingHorizontal: Gap.sm, alignSelf: 'flex-start', justifyContent: 'center' },
   bannerRow: {
-    paddingHorizontal: Gap.md,
-    paddingTop: Gap.xs + 2,
+    paddingHorizontal: Gap.page,
+    paddingTop: Gap.xs,
     paddingBottom: Gap.xs,
   },
   bannerText: {

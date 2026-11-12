@@ -101,7 +101,7 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
       </View>
 
       {/* ── Bottom row: host + spots pill ── */}
-      <View style={[styles.bottomRow, { marginTop: Gap.control, borderTopColor: colors.cardBorder }]}>
+      <View style={[styles.bottomRow, { marginTop: Gap.sm, borderTopColor: colors.cardBorder }]}>
         <Text
           style={[styles.hostText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
           numberOfLines={1}
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    padding: Gap.md,
+    padding: Gap.control,
     overflow: 'hidden',
   },
   cancelledCard: {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: Gap.sm,
-    marginBottom: Gap.sm + 4,
+    marginBottom: Gap.sm,
   },
   spacer: {
     flex: 1,
@@ -164,6 +164,8 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.title,
+    fontSize: 18,
+    lineHeight: 24,
   },
   cancelledTitle: {
     textDecorationLine: 'line-through',
@@ -177,13 +179,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   metaText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     flexShrink: 1,
   },
   bottomRow: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: Gap.control,
+    paddingTop: Gap.sm,
     flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',

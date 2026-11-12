@@ -708,7 +708,7 @@ function ActionButton({ state, busy, colors, onJoin, onLeave }: ActionButtonProp
 
 const styles = StyleSheet.create({
   infoPanel: { padding: Gap.page, borderRadius: Radius.lg, borderWidth: 1, gap: Gap.xs },
-  aboutTitle: { fontFamily: Fonts.display, fontSize: 22, lineHeight: 30, marginBottom: Gap.sm },
+  aboutTitle: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 30, marginBottom: Gap.sm },
   safe: {
     flex: 1,
   },
@@ -765,8 +765,8 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   title: {
-    fontSize: 32,
-    lineHeight: 40,
+    fontSize: 28,
+    lineHeight: 36,
     fontWeight: '600',
   },
   metaRow: {
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 22,
   },
   metaSub: {
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
     marginVertical: Gap.lg,
   },
   description: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 24,
   },
   errorText: {
@@ -812,7 +812,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   actionBtnText: {
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
     fontWeight: '600',
   },
@@ -827,7 +827,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   manageBtnText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 22,
   },
   // Report modal styles
@@ -878,7 +878,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   reasonLabel: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
   detailsInput: {
@@ -914,7 +914,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reportCancelText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
   reportSubmitBtn: {
@@ -927,7 +927,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reportSubmitText: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
 });

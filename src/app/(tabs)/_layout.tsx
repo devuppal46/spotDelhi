@@ -38,14 +38,15 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.cardBorder,
-          height: 64 + Math.max(0, fontScale - 1) * 16 + insets.bottom,
+          height: 56 + Math.max(0, fontScale - 1) * 16 + insets.bottom,
           paddingTop: Gap.xs,
           paddingBottom: Math.max(insets.bottom, Gap.xs),
           elevation: 0,
         },
         tabBarLabelStyle: {
           fontFamily: Fonts.bodySemiBold,
-          fontSize: 12,
+          fontSize: 11,
+          lineHeight: 14,
         },
       }}
     >
@@ -59,7 +60,7 @@ export default function TabLayout() {
               <View style={[styles.icon, focused && { backgroundColor: colors.accentSubtle }]}>
               <Ionicons
                 name={focused ? tab.iconActive : tab.icon}
-                size={23}
+                size={21}
                 color={color as string}
               />
               </View>
@@ -71,4 +72,4 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({ icon: { width: 56, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' } });
+const styles = StyleSheet.create({ icon: { width: 42, height: 26, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' } });

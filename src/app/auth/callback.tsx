@@ -34,4 +34,4 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({ label: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: Gap.md }, screen: { flex: 1, justifyContent: 'center' } });
+const styles = StyleSheet.create({ label: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: Gap.md }, screen: { flex: 1, justifyContent: 'center' } });

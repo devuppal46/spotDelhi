@@ -16,15 +16,15 @@ export function SegmentedControl<T extends string>({ value, options, onChange }:
         accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={option.label}
         android_ripple={{ color: colors.ripple }}
         style={({ pressed }) => [styles.option, selected && { backgroundColor: colors.card }, pressed && styles.pressed]}>
-        {option.icon && <Ionicons name={option.icon} color={color} size={18} />}
+        {option.icon && <Ionicons name={option.icon} color={color} size={16} />}
         <Text style={[styles.label, { color }]}>{option.label}</Text>
       </Pressable>;
     })}
   </View>;
 }
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderWidth: 1, padding: Gap.xs, borderRadius: Radius.md },
-  option: { flex: 1, minHeight: TouchTarget, paddingHorizontal: Gap.control, paddingVertical: Gap.sm,
+  track: { flexDirection: 'row', borderWidth: 1, padding: 2, borderRadius: Radius.md },
+  option: { flex: 1, minHeight: TouchTarget, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm,
     flexDirection: 'row', gap: Gap.xs, alignItems: 'center', justifyContent: 'center',
     borderRadius: Radius.sm, overflow: 'hidden' },
   label: { ...Typography.label, fontFamily: Fonts.bodySemiBold, flexShrink: 1, textAlign: 'center' },

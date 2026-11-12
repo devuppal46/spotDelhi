@@ -21,12 +21,12 @@ export function Button({ label, onPress, busy, disabled, variant = 'primary', ic
     style={({ pressed }) => [styles.button, { backgroundColor: variant === 'primary' ? colors.accent : colors.card,
       borderColor: variant === 'primary' ? colors.accent : colors.outlineVariant }, style,
       (inactive || pressed) && { opacity: inactive ? 0.55 : 0.8 }]}>
-    {busy ? <ActivityIndicator color={foreground} /> : icon ? <Ionicons name={icon} size={20} color={foreground} /> : null}
+    {busy ? <ActivityIndicator color={foreground} /> : icon ? <Ionicons name={icon} size={18} color={foreground} /> : null}
     <Text style={[styles.label, { color: foreground }]}>{busy ? `${label}…` : label}</Text>
   </Pressable>;
 }
 const styles = StyleSheet.create({
-  button: { minHeight: ButtonHeight, paddingVertical: Gap.control, paddingHorizontal: Gap.md,
+  button: { minHeight: ButtonHeight, paddingVertical: Gap.sm, paddingHorizontal: Gap.md,
     borderRadius: Radius.md, borderWidth: 1, flexDirection: 'row', alignItems: 'center',
     justifyContent: 'center', gap: Gap.sm, overflow: 'hidden' },
   label: { ...Typography.label, fontFamily: Fonts.bodySemiBold, flexShrink: 1, textAlign: 'center' },

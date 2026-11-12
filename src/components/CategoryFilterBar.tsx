@@ -25,7 +25,7 @@ export function CategoryFilterBar({ selected, onChanged, style }: CategoryFilter
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={[styles.row, { paddingHorizontal: Gap.md }]}
+      contentContainerStyle={[styles.row, { paddingHorizontal: Gap.page }]}
       style={[{ flexGrow: 0 }, style]}
     >
       {/* "All" chip — no emoji */}
@@ -78,7 +78,7 @@ function Chip({ label, icon, isSelected, onPress, colors }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
     >
-      <Ionicons name={icon} size={16} color={isSelected ? colors.onAccent : colors.onSurfaceVariant} />
+      <Ionicons name={icon} size={14} color={isSelected ? colors.onAccent : colors.onSurfaceVariant} />
       <Text
         style={[
           styles.label,
@@ -108,9 +108,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     gap: Gap.xs,
-    minHeight: 48,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: 14,
+    minHeight: 36,
+    paddingVertical: Gap.xs,
+    paddingHorizontal: Gap.control,
     borderRadius: Radius.full,
     borderWidth: 1,
     overflow: 'hidden',
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   label: {
-    fontSize: 14,
+    fontSize: 12,
     lineHeight: 18,
   },
 });

@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   closeBtn: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  headerTitle: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
   mapWrap: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Gap.sm },
   loadingText: { fontSize: 14, lineHeight: 20 },
@@ -211,6 +211,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Gap.md,
-    fontSize: 16,
+    fontSize: 15,
   },
 });

@@ -19,7 +19,7 @@ export const FormInput = forwardRef<React.ElementRef<typeof TextInput>, TextInpu
 );
 const styles = StyleSheet.create({
   input: { minHeight: ButtonHeight, borderWidth: 1, borderRadius: Radius.md,
-    paddingHorizontal: Gap.md, paddingVertical: Gap.control, fontFamily: Fonts.body, fontSize: 16 },
+    paddingHorizontal: Gap.md, paddingVertical: Gap.sm, fontFamily: Fonts.body, fontSize: 15 },
   disabled: { opacity: 0.6 },
 });
 

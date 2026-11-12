@@ -480,8 +480,8 @@ function StepButton({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 23, marginTop: Gap.xs, marginBottom: Gap.sm },
-  sectionTitle: { fontSize: 22, lineHeight: 30, marginTop: Gap.md },
+  subtitle: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 23, marginTop: Gap.xs, marginBottom: Gap.sm },
+  sectionTitle: { fontSize: 20, lineHeight: 30, marginTop: Gap.md },
   publishHint: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.control },
   safe: { flex: 1 },
   flex: { flex: 1 },
@@ -492,8 +492,8 @@ const styles = StyleSheet.create({
     marginBottom: Gap.sm,
   },
   headerTitle: {
-    fontSize: 30,
-    lineHeight: 38,
+    fontSize: 26,
+    lineHeight: 34,
     letterSpacing: -0.5,
     fontWeight: '600',
   },
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Gap.page,
-    fontSize: 16,
+    fontSize: 15,
   },
   multiline: {
     minHeight: 110,
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.page,
     paddingTop: Gap.sm + 4,
     paddingBottom: Gap.sm + 4,
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 22,
   },
   fieldError: { fontSize: 13, lineHeight: 18, marginTop: Gap.xs },
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.96 }],
     opacity: 0.9,
   },
-  chipEmoji: { fontSize: 16, lineHeight: 20 },
+  chipEmoji: { fontSize: 15, lineHeight: 20 },
   chipLabel: { fontSize: 14, lineHeight: 18 },
   rowBtn: {
     flexDirection: 'row',
@@ -564,8 +564,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.page,
     overflow: 'hidden',
   },
-  rowText: { flex: 1, fontSize: 15, lineHeight: 20 },
-  rowChevron: { fontSize: 22, lineHeight: 24 },
+  rowText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  rowChevron: { fontSize: 20, lineHeight: 24 },
   stepperRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   stepBtn: {
     width: 48,
@@ -576,14 +576,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  stepText: { fontSize: 22, lineHeight: 26 },
+  stepText: { fontSize: 20, lineHeight: 26 },
   capacityInput: {
     width: 72,
     minHeight: 52,
     borderWidth: 1,
     borderRadius: Radius.md,
     textAlign: 'center',
-    fontSize: 16,
+    fontSize: 15,
   },
   hint: { flex: 1, minWidth: 120, fontSize: 12, lineHeight: 16 },
   submitError: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
