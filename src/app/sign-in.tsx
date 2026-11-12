@@ -1,7 +1,8 @@
+import { FormInput as TextInput } from '@/components/FormInput';
 /** Google-first sign-in with an email OTP fallback. */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -174,7 +174,7 @@ export default function SignInScreen() {
             <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
               <Ionicons name="people-outline" size={20} color={colors.onAccent} />
             </View>
-            <Text style={[styles.wordmark, { color: colors.accent, fontFamily: Fonts.display }]}>spot</Text>
+            <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>spot</Text>
             <View style={[styles.locationPill, { borderColor: colors.outlineVariant }]}>
               <Ionicons name="location-outline" size={12} color={colors.onSurfaceVariant} />
               <Text style={[styles.locationText, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>DELHI NCR</Text>
@@ -268,7 +268,6 @@ interface EmailStepProps {
 }
 
 function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: EmailStepProps) {
-  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.form}>
       <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
@@ -280,7 +279,7 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
           styles.input,
           {
             backgroundColor: colors.card,
-            borderColor: error ? colors.error : focused ? colors.accent : colors.outlineVariant,
+            borderColor: error ? colors.error : colors.outlineVariant,
             color: colors.onSurface,
             fontFamily: Fonts.body,
           },
@@ -288,9 +287,9 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
         placeholder="you@example.com"
         placeholderTextColor={colors.onSurfaceVariant}
         value={email}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        invalid={!!error}
         onChangeText={onEmailChange}
+        autoComplete="email"
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
@@ -301,7 +300,7 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
       />
 
       {!!error && (
-        <Text style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
+        <Text accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
           {error}
         </Text>
       )}
@@ -315,7 +314,7 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
         style={({ pressed }) => [
           styles.secondaryButton,
           { backgroundColor: colors.card, borderColor: colors.outlineVariant, opacity: loading ? 0.7 : 1 },
-          Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+          pressed && styles.iosBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Send code"
@@ -352,7 +351,6 @@ function OtpStep({
   email, otp, onOtpChange, loading, error, cooldown,
   onVerify, onResend, onBack, colors,
 }: OtpStepProps) {
-  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.form}>
       <View style={[styles.mailBadge, { backgroundColor: colors.accentSubtle }]}>
@@ -377,7 +375,7 @@ function OtpStep({
           styles.input, styles.codeInput,
           {
             backgroundColor: colors.surface,
-            borderColor: error ? colors.error : focused ? colors.accent : colors.outlineVariant,
+            borderColor: error ? colors.error : colors.outlineVariant,
             color: colors.onSurface,
             fontFamily: Fonts.bodySemiBold,
             letterSpacing: 4,
@@ -386,8 +384,7 @@ function OtpStep({
         placeholder="Enter code"
         placeholderTextColor={colors.onSurfaceVariant}
         value={otp}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        invalid={!!error}
         onChangeText={onOtpChange}
         keyboardType="number-pad"
         autoComplete="one-time-code"
@@ -398,7 +395,7 @@ function OtpStep({
       />
 
       {!!error && (
-        <Text style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
+        <Text accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
           {error}
         </Text>
       )}
@@ -413,7 +410,7 @@ function OtpStep({
           styles.button,
           Shadow.button,
           { backgroundColor: colors.accent, opacity: loading ? 0.7 : 1 },
-          Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+          pressed && styles.iosBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Verify code"
@@ -440,7 +437,7 @@ function OtpStep({
             backgroundColor: colors.card,
             opacity: cooldown > 0 || loading ? 0.5 : 1,
           },
-          Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+          pressed && styles.iosBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel={cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
@@ -474,19 +471,19 @@ const styles = StyleSheet.create({
   kav: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: Gap.lg, paddingVertical: Gap.lg, justifyContent: 'center' },
   content: { width: '100%', maxWidth: 480, alignSelf: 'center' },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
+  brandRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   brandMark: { width: 36, height: 36, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   wordmark: { fontSize: 32, lineHeight: 40 },
   locationPill: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, marginLeft: 'auto' },
-  locationText: { fontSize: 10, letterSpacing: 1 },
+  locationText: { fontSize: 12, letterSpacing: 1 },
   brandHero: { paddingTop: Gap.xl, paddingBottom: Gap.lg },
   eyebrow: { fontSize: 10, letterSpacing: 1.5, marginBottom: Gap.sm },
   heroTitle: { fontSize: 36, lineHeight: 42, letterSpacing: -1 },
   tagline: { fontSize: 14, lineHeight: 22, marginTop: Gap.md, maxWidth: 340 },
   interests: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.xs, marginTop: Gap.md },
   interest: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs, paddingVertical: Gap.sm, paddingHorizontal: Gap.sm, borderRadius: Radius.full },
-  interestText: { fontSize: 11 },
-  authCard: { padding: Gap.lg, borderRadius: Radius.lg, borderWidth: 1 },
+  interestText: { fontSize: 12 },
+  authCard: { padding: Gap.md, borderRadius: Radius.lg, borderWidth: 1 },
   heading: { fontSize: 25, lineHeight: 32, marginBottom: Gap.xs },
   cardSubtitle: { fontSize: 13, lineHeight: 20, marginBottom: Gap.lg },
   googleButton: { flexDirection: 'row', gap: Gap.sm, paddingHorizontal: Gap.md },
@@ -495,19 +492,20 @@ const styles = StyleSheet.create({
   divider: { fontSize: 11 },
   form: { width: '100%' },
   body: { fontSize: 14, lineHeight: 22 },
-  label: { fontSize: 12, lineHeight: 18 },
-  input: { height: ButtonHeight, borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Gap.md, fontSize: 15 },
-  codeInput: { height: ButtonHeight + Gap.md, textAlign: 'center', fontSize: 22 },
+  label: { fontSize: 14, lineHeight: 18 },
+  input: { minHeight: ButtonHeight,
+    paddingVertical: Gap.control, borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Gap.md, fontSize: 15 },
+  codeInput: { minHeight: ButtonHeight + Gap.md, textAlign: 'center', fontSize: 22 },
   mailBadge: { width: 52, height: 52, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: Gap.md },
   errorText: { fontSize: 13, lineHeight: 18, marginTop: Gap.sm },
   button: { minHeight: ButtonHeight, paddingVertical: Gap.sm, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   buttonText: { fontSize: 14, lineHeight: 22, flexShrink: 1, textAlign: 'center' },
   secondaryButton: { minHeight: ButtonHeight, paddingVertical: Gap.sm, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   secondaryButtonText: { fontSize: 14, lineHeight: 22 },
-  emailHint: { fontSize: 11, lineHeight: 18, textAlign: 'center', marginTop: Gap.sm },
-  linkButton: { alignItems: 'center', paddingVertical: Gap.sm },
+  emailHint: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.sm },
+  linkButton: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingVertical: Gap.sm },
   linkText: { fontSize: 13, lineHeight: 20 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Gap.xs, marginTop: Gap.lg, flexWrap: 'wrap' },
-  footerText: { fontSize: 11, lineHeight: 18 },
+  footerText: { fontSize: 12, lineHeight: 18 },
   iosBtnPressed: { transform: [{ scale: 0.98 }], opacity: 0.9 },
 });

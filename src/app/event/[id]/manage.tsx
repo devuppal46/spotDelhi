@@ -1,22 +1,12 @@
-/**
- * Manage event — host only.
- * Attendee list (name, joined time, count vs capacity) and "Cancel event".
- * Non-hosts are sent back as soon as we know they aren't the host.
- *
- * Consumer-grade redesign:
- * - 36x36 circular card-colored back button with Ionicons chevron-back and shadow
- * - 24px Fraunces header with 2px letterSpacing
- * - Tactile press feedback on cancel button
- */
+/** Host-only attendee list and event cancellation. */
 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -65,7 +55,7 @@ export default function ManageEventScreen() {
             backgroundColor: colors.card,
             borderColor: colors.cardBorder,
           },
-          Platform.OS === 'ios' && pressed && styles.iosCirclePressed,
+          pressed && styles.iosCirclePressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Go back"
@@ -82,7 +72,7 @@ export default function ManageEventScreen() {
 
   if (eventQuery.isError) {
     return (
-      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         {header}
         <MessageState
           emoji="⚠️"
@@ -97,7 +87,7 @@ export default function ManageEventScreen() {
 
   if (attendees.isError) {
     return (
-      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         {header}
         <MessageState
           emoji="⚠️"
@@ -112,7 +102,7 @@ export default function ManageEventScreen() {
 
   if (!event || eventQuery.isPending) {
     return (
-      <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
         {header}
         <View style={styles.pad}>
           <SkeletonCard />
@@ -159,7 +149,7 @@ export default function ManageEventScreen() {
   const canCancel = !cancelled && !started;
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <FlatList
         data={attendeeList}
         keyExtractor={(item) => item.userId}
@@ -204,12 +194,14 @@ export default function ManageEventScreen() {
                 {(item.name.trim()[0] ?? '?').toUpperCase()}
               </Text>
             </View>
+            <View style={{ flex: 1, gap: Gap.xs }}>
             <Text style={[styles.name, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
               {item.name}
             </Text>
             <Text style={[styles.joined, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              joined {formatWhen(item.joinedAt)}
+              Joined {formatWhen(item.joinedAt)}
             </Text>
+            </View>
           </View>
         )}
         ListEmptyComponent={
@@ -239,10 +231,11 @@ export default function ManageEventScreen() {
                   backgroundColor: colors.card,
                   opacity: !canCancel || cancel.isPending ? 0.4 : 1,
                 },
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Cancel event"
+              accessibilityState={{ disabled: !canCancel || cancel.isPending, busy: cancel.isPending }}
             >
               {cancel.isPending ? (
                 <ActivityIndicator color={colors.error} />
@@ -270,9 +263,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   circleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: Radius.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -283,12 +276,12 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   headerTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: 2,
+    fontSize: 30,
+    lineHeight: 38,
+    letterSpacing: -0.5,
     fontWeight: '600',
   },
-  pad: { padding: Gap.md },
+  pad: { padding: Gap.page, width: '100%', maxWidth: 640, alignSelf: 'center' },
   grow: { flexGrow: 1 },
   eventTitle: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
   sub: { fontSize: 14, lineHeight: 20, marginTop: Gap.xs },
@@ -309,7 +302,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   separator: { height: StyleSheet.hairlineWidth },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm, paddingVertical: Gap.sm + 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, paddingVertical: Gap.md },
   avatar: {
     width: 36,
     height: 36,
@@ -318,11 +311,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 15, lineHeight: 20 },
-  name: { flex: 1, fontSize: 15, lineHeight: 20 },
+  name: { fontSize: 15, lineHeight: 20 },
   joined: { fontSize: 12, lineHeight: 16 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
   cancelBtn: {
-    height: ButtonHeight,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',

@@ -5,6 +5,8 @@
  * The mapping lives in src/lib/api.ts at the fetch boundary.
  */
 
+import type { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import type { EventCategory } from '@/types/event';
 
 export type { EventCategory };
@@ -17,10 +19,10 @@ export const ALL_CATEGORIES: EventCategory[] = [
   'other',
 ];
 
-export const CATEGORY_META: Record<EventCategory, { label: string; emoji: string }> = {
-  debate: { label: 'Debate', emoji: '🎙️' },
-  bookReading: { label: 'Book reading', emoji: '📖' },
-  games: { label: 'Games', emoji: '🎲' },
-  festive: { label: 'Festive', emoji: '🎉' },
-  other: { label: 'Other', emoji: '✨' },
+export const CATEGORY_META: Record<EventCategory, { label: string; emoji: string; icon: ComponentProps<typeof Ionicons>['name'] }> = {
+  debate: { icon: 'chatbubbles-outline', label: 'Debate', emoji: '🎙️' },
+  bookReading: { icon: 'book-outline', label: 'Book reading', emoji: '📖' },
+  games: { icon: 'dice-outline', label: 'Games', emoji: '🎲' },
+  festive: { icon: 'sparkles-outline', label: 'Festive', emoji: '🎉' },
+  other: { icon: 'ellipse-outline', label: 'Other', emoji: '✨' },
 };

@@ -1,3 +1,6 @@
+import { Button } from '@/components/Button';
+import { Ionicons } from '@expo/vector-icons';
+import { FormInput as TextInput } from '@/components/FormInput';
 /**
  * Location picker — full screen modal.
  *
@@ -7,7 +10,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,7 +18,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -65,7 +67,7 @@ export default function LocationPickerScreen() {
   const onDragEnd = (e: MarkerDragStartEndEvent) => setPin(e.nativeEvent.coordinate);
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       {/* ── Header ── */}
       <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
         <Pressable
@@ -74,7 +76,7 @@ export default function LocationPickerScreen() {
           accessibilityRole="button"
           accessibilityLabel="Close"
         >
-          <Text style={[styles.closeText, { color: colors.accent }]}>✕</Text>
+          <Ionicons name="close-outline" size={24} color={colors.onSurface} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
           Choose location
@@ -128,7 +130,7 @@ export default function LocationPickerScreen() {
       </View>
 
       {/* ── Name + confirm ── */}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={[styles.sheet, { backgroundColor: colors.card, borderTopColor: colors.outlineVariant }]}>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>Place name</Text>
@@ -155,29 +157,10 @@ export default function LocationPickerScreen() {
             ]}
             accessibilityLabel="Place name"
           />
-          <Pressable
-            onPress={handleConfirm}
-            disabled={!canConfirm}
-            style={({ pressed }) => [
-              styles.confirmBtn,
-              {
-                backgroundColor: canConfirm ? colors.accent : colors.outlineVariant,
-                opacity: !canConfirm ? 0.6 : pressed ? 0.85 : 1,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Confirm location"
-            accessibilityState={{ disabled: !canConfirm }}
-          >
-            <Text
-              style={[
-                styles.confirmText,
-                { color: canConfirm ? colors.onAccent : colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold },
-              ]}
-            >
-              Confirm
-            </Text>
-          </Pressable>
+          <Text accessibilityLiveRegion="polite" style={[styles.hintText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+            {!pin ? 'First, tap the map to choose your meeting point.' : !trimmed ? 'Add a place name so people know where to meet.' : 'Pin selected. You can drag it to adjust.'}
+          </Text>
+          <Button label="Confirm location" onPress={handleConfirm} disabled={!canConfirm} icon="checkmark-outline" />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -194,8 +177,7 @@ const styles = StyleSheet.create({
     paddingVertical: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  closeBtn: { padding: Gap.xs },
-  closeText: { fontSize: 20, lineHeight: 24 },
+  closeBtn: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
   headerTitle: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
   mapWrap: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Gap.sm },
@@ -213,23 +195,22 @@ const styles = StyleSheet.create({
   sheet: {
     padding: Gap.md,
     borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: Radius.lg,
+    borderTopRightRadius: Radius.lg,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     gap: Gap.sm,
   },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   label: { fontSize: 14, lineHeight: 20 },
   counter: { fontSize: 12, lineHeight: 16 },
   input: {
-    height: ButtonHeight,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Gap.md,
     fontSize: 16,
   },
-  confirmBtn: {
-    height: ButtonHeight,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
 });

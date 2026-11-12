@@ -60,6 +60,8 @@ export const Fonts = {
 // ─── Colour palettes ─────────────────────────────────────────────────────────
 
 export interface SpotColors {
+  brand: string;
+  /** Contrast-adjusted accent for text and filled controls. */
   accent: string;
   accentDark: string;
   onAccent: string;
@@ -81,6 +83,7 @@ export interface SpotColors {
 }
 
 export const LightColors: SpotColors = {
+  brand: ACCENT,
   overlay: 'rgba(0,0,0,0.55)',
   accent: ACCENT_DARK,
   accentDark: ACCENT_DARK,
@@ -101,6 +104,7 @@ export const LightColors: SpotColors = {
 };
 
 export const DarkColors: SpotColors = {
+  brand: ACCENT,
   overlay: 'rgba(0,0,0,0.55)',
   accent: '#F39A78',
   accentDark: ACCENT_DARK,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useURL } from 'expo-linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { MessageState } from '@/components/MessageState';
 import { useSession } from '@/lib/auth';
 import { completeGoogleSignIn } from '@/lib/googleAuth';
 import { friendlyError } from '@/lib/format';
-import { useTheme } from '@/lib/theme';
+import { Fonts, Gap, useTheme } from '@/lib/theme';
 
 export default function AuthCallbackScreen() {
   const url = useURL();
@@ -29,9 +29,9 @@ export default function AuthCallbackScreen() {
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]}>
       {error ? <MessageState emoji="⚠️" title="Couldn't sign in" message={error}
         actionLabel="Back to sign in" onAction={() => router.replace('/sign-in')} />
-        : <View style={styles.screen}><ActivityIndicator color={colors.accent} accessibilityLabel="Finishing Google sign-in" /></View>}
+        : <View style={styles.screen}><ActivityIndicator color={colors.accent} accessibilityLabel="Finishing Google sign-in" /><Text accessibilityLiveRegion="polite" style={[styles.label, { color: colors.onSurfaceVariant }]}>Finishing your sign-in…</Text></View>}
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, justifyContent: 'center' } });
+const styles = StyleSheet.create({ label: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: Gap.md }, screen: { flex: 1, justifyContent: 'center' } });

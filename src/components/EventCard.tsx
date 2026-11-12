@@ -1,19 +1,8 @@
-/**
- * EventCard — port of Flutter EventCard widget.
- * Shows category chip, title, host, time, distance, spots-left pill.
- *
- * Consumer-grade redesign:
- * - Native shadow (Android elevation 3, iOS shadow)
- * - Android ripple / iOS scale press feedback
- * - Left vermilion border indicator for joined events
- * - Line height 26 on title
- * - Cancelled events dimmed with strikethrough title
- * - Robust spots pill border styling (no hex concat)
- */
+/** Memoized event summary with category, date, place and attendance status. */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { memo } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CATEGORY_META } from '@/lib/categories';
 import { formatDistance, formatWhen, spotsLeftLabel } from '@/lib/format';
@@ -61,7 +50,7 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
       <View style={styles.topRow}>
         {/* Category chip */}
         <View style={[styles.categoryChip, { backgroundColor: colors.accentSubtle }]}>
-          <Text style={styles.categoryEmoji}>{meta.emoji}</Text>
+          <Ionicons name={meta.icon} size={14} color={colors.accent} />
           <Text style={[styles.categoryLabel, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
             {meta.label}
           </Text>

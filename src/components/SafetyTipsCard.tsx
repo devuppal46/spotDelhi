@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /**
  * SafetyTipsCard — shown once on the first Join and the first Post.
  *
@@ -11,7 +12,6 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React from 'react';
 import {
   Modal,
   Pressable,
@@ -68,6 +68,7 @@ interface SafetyTipsCardProps {
 
 export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal
@@ -78,10 +79,10 @@ export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
       statusBarTranslucent
     >
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <View style={[styles.sheet, { backgroundColor: colors.card }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Gap.lg + insets.bottom }]}>
           {/* Header */}
           <Text style={[styles.heading, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-            Stay safe out there 🌟
+            Good company starts with care
           </Text>
           <Text
             style={[styles.subtitle, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
@@ -137,6 +138,10 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    maxHeight: '90%',
+    maxWidth: 600,
+    width: '100%',
+    alignSelf: 'center',
     borderTopLeftRadius: Radius.lg,
     borderTopRightRadius: Radius.lg,
     padding: Gap.lg,
@@ -177,7 +182,8 @@ const styles = StyleSheet.create({
   },
   btn: {
     marginTop: Gap.lg,
-    height: ButtonHeight,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',

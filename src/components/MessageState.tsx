@@ -1,17 +1,9 @@
-/**
- * MessageState — full-area icon + title + optional message + optional action button.
- * Port of Flutter MessageState widget.
- *
- * Consumer-grade redesign:
- * - 80px icon circle with 2px accent border (30% opacity) for depth
- * - Tactile press feedback on action button
- */
+/** Shared empty and error state with an optional recovery action. */
 
 import { Button } from '@/components/Button';
-import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Fonts, Gap, useTheme } from '@/lib/theme';
 
 interface MessageStateProps {
   /** Large emoji or single character rendered as the "icon". */
@@ -97,22 +89,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     textAlign: 'center',
-  },
-  button: {
-    paddingHorizontal: Gap.xl,
-    paddingVertical: 14,
-    borderRadius: Radius.md,
-    minWidth: 160,
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  iosPressed: {
-    transform: [{ scale: 0.98 }],
-    opacity: 0.9,
-  },
-  buttonText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
   },
 });

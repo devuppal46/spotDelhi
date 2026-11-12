@@ -1,19 +1,12 @@
-/**
- * Home tab — Category filter, skeleton → event cards, "Browsing Delhi" banner.
- *
- * Redesign:
- * - Non-sticky navbar (header & filters scroll naturally with the feed)
- * - Clean text wordmark without icons/emojis in headings
- * - Tab bar safe area paddingBottom (88dp)
- * - Tactile press feedback on toggle
- */
+/** Nearby discovery with shared category, date and List/Map controls. */
 
+import { Ionicons } from '@expo/vector-icons';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -32,7 +25,7 @@ import { useNearbyEvents } from '@/hooks/useEvents';
 import type { EventCategory } from '@/lib/categories';
 import { browseDateRange, type DateFilter, friendlyError } from '@/lib/format';
 import { CONNAUGHT_PLACE, resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Fonts, Gap, Radius, Typography, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 // ─── Inline browsing indicator (fallback only, no box/border, no emoji) ───────
@@ -52,14 +45,14 @@ function BrowsingBanner({
       <Text style={[styles.bannerText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
         Near Connaught Place · 20 km
         {location.reason ? ` (${location.reason})` : ''}
-        {'  '}
+      </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Retry your location" onPress={onRetry} style={styles.retryLocation}>
         <Text
           style={[styles.bannerRetry, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}
-          onPress={onRetry}
         >
           Retry
         </Text>
-      </Text>
+        </Pressable>
     </View>
   );
 }
@@ -155,40 +148,25 @@ export default function HomeScreen() {
   const TopControls = (
     <View style={styles.topControls}>
       <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-        <Text style={[styles.wordmark, { color: colors.accent, fontFamily: Fonts.display }]}>
+        <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>
           spot
         </Text>
-        <View style={[styles.toggle, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-          {(['list', 'map'] as const).map((v) => {
-            const active = view === v;
-            return (
-              <Pressable
-                key={v}
-                onPress={() => setView(v)}
-                android_ripple={{ color: colors.ripple, borderless: false }}
-                style={({ pressed }) => [
-                  styles.toggleBtn,
-                  active && { backgroundColor: colors.accent },
-                  Platform.OS === 'ios' && pressed && styles.iosPressed,
-                ]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={v === 'list' ? 'List view' : 'Map view'}
-              >
-                <Text
-                  style={[
-                    styles.toggleText,
-                    {
-                      color: active ? colors.onAccent : colors.onSurface,
-                      fontFamily: active ? Fonts.bodySemiBold : Fonts.bodyMedium,
-                    },
-                  ]}
-                >
-                  {v === 'list' ? 'List' : 'Map'}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.locationLabel}>
+          <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
+          <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>Delhi NCR</Text>
+        </View>
+      </View>
+      {view === 'list' && <View style={styles.intro}>
+        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Good company.\nClose by.'}</Text>
+        <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Find a reason to head out.</Text>
+      </View>}
+      <View style={styles.discoveryRow}>
+        <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>Explore nearby</Text>
+        <View style={styles.viewSwitch}>
+          <SegmentedControl value={view} onChange={setView} options={[
+            { value: 'list', label: 'List', icon: 'list-outline' },
+            { value: 'map', label: 'Map', icon: 'map-outline' },
+          ]} />
         </View>
       </View>
 
@@ -201,9 +179,10 @@ export default function HomeScreen() {
       <View style={styles.dateFilters}>
         {([['anytime', 'Anytime'], ['today', 'Today'], ['weekend', 'This weekend']] as const).map(([value, label]) => (
           <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: dateFilter === value }}
+            android_ripple={{ color: colors.ripple }}
             onPress={() => setDateFilter(value)}
-            style={[styles.dateChip, { backgroundColor: dateFilter === value ? colors.accent : colors.card, borderColor: colors.cardBorder }]}>
-            <Text style={{ fontFamily: Fonts.bodyMedium, color: dateFilter === value ? colors.onAccent : colors.onSurface }}>{label}</Text>
+            style={[styles.dateChip, { backgroundColor: dateFilter === value ? colors.accentSubtle : colors.surface, borderColor: dateFilter === value ? colors.accentBorder30 : colors.cardBorder }]}>
+            <Text style={{ fontFamily: Fonts.bodyMedium, color: dateFilter === value ? colors.accent : colors.onSurfaceVariant }}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -242,7 +221,7 @@ export default function HomeScreen() {
         </ScrollView>
       ) : view === 'map' ? (
         <View style={styles.flex}>
-          {TopControls}
+          <ScrollView style={styles.mapControls} contentContainerStyle={{ flexGrow: 1 }}>{TopControls}</ScrollView>
           <View style={styles.mapArea}>
             <EventsMap
               events={events}
@@ -264,6 +243,8 @@ export default function HomeScreen() {
           ListHeaderComponent={TopControls}
           ListEmptyComponent={
             <MessageState
+              actionLabel={selectedCategory || dateFilter !== 'anytime' ? 'Clear filters' : 'Post an event'}
+              onAction={() => { if (selectedCategory || dateFilter !== 'anytime') { setSelectedCategory(null); setDateFilter('anytime'); } else router.push('/post'); }}
               emoji="🔍"
               title="No events nearby"
               message={
@@ -302,8 +283,16 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  locationLabel: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
+  locationText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
+  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.md, paddingBottom: Gap.lg },
+  headline: { ...Typography.hero, fontFamily: Fonts.display },
+  subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.sm },
+  discoveryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Gap.sm, paddingHorizontal: Gap.page },
+  sectionLabel: { ...Typography.label, fontFamily: Fonts.bodySemiBold },
+  viewSwitch: { minWidth: 190 },
   dateFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.sm, paddingHorizontal: Gap.md, paddingVertical: Gap.sm },
-  dateChip: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm },
+  dateChip: { minHeight: 48, justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm },
   safe: {
     flex: 1,
   },
@@ -314,16 +303,19 @@ const styles = StyleSheet.create({
     paddingBottom: 88,
   },
   topControls: {
-    marginBottom: Gap.sm,
+    marginBottom: Gap.md,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Gap.md,
     paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexWrap: 'wrap',
+    gap: Gap.sm,
   },
   wordmark: {
     fontSize: 28,
@@ -331,18 +323,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   list: {
-    paddingHorizontal: Gap.md,
-    paddingBottom: 88, // tab bar clearance so last card is never obscured
+    paddingBottom: Gap.lg, // navigator handles bottom safe area
   },
   skeletonList: {
-    paddingHorizontal: Gap.md,
     paddingTop: Gap.sm,
   },
   cardWrapper: {
-    maxWidth: 600,
+    maxWidth: 640,
+    paddingHorizontal: Gap.page,
     width: '100%',
     alignSelf: 'center',
   },
+  retryLocation: { minHeight: 48, paddingHorizontal: Gap.sm, alignSelf: 'flex-start', justifyContent: 'center' },
   bannerRow: {
     paddingHorizontal: Gap.md,
     paddingTop: Gap.xs + 2,
@@ -356,28 +348,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  toggle: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  toggleBtn: {
-    paddingHorizontal: 14,
-    height: 30,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  toggleText: {
-    fontSize: 13,
-    lineHeight: 17,
-  },
-  iosPressed: {
-    transform: [{ scale: 0.96 }],
-    opacity: 0.9,
-  },
+  mapControls: { maxHeight: '48%', flexGrow: 0 },
   mapArea: {
     flex: 1,
   },

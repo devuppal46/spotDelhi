@@ -1,21 +1,9 @@
-/**
- * My Events tab — Hosting / Joined segmented control.
- *
- * Redesign:
- * - Non-sticky navbar (header and segmented control scroll with list)
- * - Clean text headings without icons/emojis
- * - Full-width animated sliding pill segmented control (Animated.spring)
- * - Past events grouped under a "Past" section header and dimmed (opacity: 0.5)
- * - 24px Fraunces header with 2px letterSpacing
- * - Tab bar safe area paddingBottom (88dp)
- */
+/** Hosting and joined events, grouped into upcoming and past plans. */
 
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
-  Animated,
-  Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -30,7 +18,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useHostingEvents, useJoinedEvents } from '@/hooks/useEvents';
 import { friendlyError } from '@/lib/format';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Fonts, Gap, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 type Segment = 'hosting' | 'joined';
@@ -44,31 +32,11 @@ export default function MyEventsScreen() {
   const router = useRouter();
   const [segment, setSegment] = useState<Segment>('hosting');
   const [refreshing, setRefreshing] = useState(false);
-  const [containerWidth, setContainerWidth] = useState(0);
 
   const hosting = useHostingEvents();
   const joined = useJoinedEvents();
   const query = segment === 'hosting' ? hosting : joined;
   const events = query.data ?? [];
-
-  // ─── Sliding pill animation ────────────────────────────────────────────────
-  const slideAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.spring(slideAnim, {
-      toValue: segment === 'hosting' ? 0 : 1,
-      useNativeDriver: true,
-      bounciness: 4,
-      speed: 14,
-    }).start();
-  }, [segment, slideAnim]);
-
-  const innerWidth = Math.max(0, containerWidth - 6);
-  const tabWidth = innerWidth / 2;
-  const translateX = slideAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, tabWidth],
-  });
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -105,54 +73,11 @@ export default function MyEventsScreen() {
         </Text>
       </View>
 
-      <View
-        style={[
-          styles.segmentedContainer,
-          { backgroundColor: colors.card, borderColor: colors.cardBorder },
-        ]}
-        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-      >
-        {tabWidth > 0 && (
-          <Animated.View
-            style={[
-              styles.slidingPill,
-              {
-                width: tabWidth,
-                backgroundColor: colors.accent,
-                transform: [{ translateX }],
-              },
-            ]}
-          />
-        )}
-        {(['hosting', 'joined'] as const).map((s) => {
-          const active = segment === s;
-          return (
-            <Pressable
-              key={s}
-              onPress={() => setSegment(s)}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.segmentTab,
-                Platform.OS === 'ios' && pressed && styles.iosPressed,
-              ]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  {
-                    color: active ? colors.onAccent : colors.onSurfaceVariant,
-                    fontFamily: active ? Fonts.bodySemiBold : Fonts.bodyMedium,
-                  },
-                ]}
-              >
-                {s === 'hosting' ? 'Hosting' : 'Joined'}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Your plans, all in one place.</Text>
+      <SegmentedControl value={segment} onChange={setSegment} options={[
+        { value: 'hosting', label: 'Hosting', icon: 'people-outline' },
+        { value: 'joined', label: 'Joined', icon: 'ticket-outline' },
+      ]} />
     </View>
   );
 
@@ -180,6 +105,7 @@ export default function MyEventsScreen() {
         </ScrollView>
       ) : (
         <SectionList
+          stickySectionHeadersEnabled={false}
           initialNumToRender={6}
           maxToRenderPerBatch={6}
           windowSize={7}
@@ -189,17 +115,17 @@ export default function MyEventsScreen() {
           ItemSeparatorComponent={() => <View style={{ height: Gap.md }} />}
           ListHeaderComponent={ListHeader}
           renderSectionHeader={({ section }) =>
-            section.isPast ? (
+            (
               <View style={styles.sectionHeader}>
                 <Text style={[styles.sectionTitle, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>
-                  Past
+                  {section.title}
                 </Text>
               </View>
-            ) : null
+            )
           }
           renderItem={({ item, section }) => (
             <View style={styles.cardWrapper}>
-              <View style={section.isPast || item.status === 'cancelled' ? styles.pastDimmed : undefined}>
+              <View style={section.isPast && item.status !== 'cancelled' ? styles.pastDimmed : undefined}>
                 <EventCard view={item} onOpenEvent={openEvent} />
               </View>
             </View>
@@ -238,6 +164,7 @@ export default function MyEventsScreen() {
 }
 
 const styles = StyleSheet.create({
+  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, marginBottom: Gap.lg },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,
@@ -245,51 +172,19 @@ const styles = StyleSheet.create({
   header: {
     paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: 2,
+    fontSize: 30,
+    lineHeight: 38,
+    letterSpacing: -0.5,
     fontWeight: '600',
   },
-  segmentedContainer: {
-    flexDirection: 'row',
-    marginTop: Gap.md,
-    height: 42,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    padding: 3,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  slidingPill: {
-    position: 'absolute',
-    top: 3,
-    bottom: 3,
-    left: 3,
-    borderRadius: Radius.full,
-  },
-  segmentTab: {
-    flex: 1,
-    height: '100%',
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1,
-    overflow: 'hidden',
-  },
-  segmentText: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  iosPressed: {
-    transform: [{ scale: 0.98 }],
-    opacity: 0.9,
-  },
   list: {
-    paddingHorizontal: Gap.md,
-    paddingBottom: 88, // tab bar clearance
+    paddingHorizontal: Gap.page,
+    paddingBottom: Gap.xl,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
   },
   cardWrapper: {
     maxWidth: 600,
@@ -300,7 +195,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   pastDimmed: {
-    opacity: 0.5,
+    opacity: 0.75,
   },
   sectionHeader: {
     paddingTop: Gap.lg,

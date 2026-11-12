@@ -1,13 +1,11 @@
-/**
- * Tab navigator — Home, Post, My Events, Profile.
- * Matches Flutter app_shell.dart: same tabs, same order.
- */
+/** Android-first tabs with theme-aware active indicators and safe-area spacing. */
 
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ACCENT, DarkColors, Fonts, LightColors } from '@/lib/theme';
+import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -26,22 +24,28 @@ const TABS: TabConfig[] = [
 ];
 
 export default function TabLayout() {
-  const scheme = useColorScheme();
-  const colors = scheme === 'dark' ? DarkColors : LightColors;
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: ACCENT,
+        tabBarActiveTintColor: colors.accent,
+        tabBarLabelPosition: 'below-icon',
         tabBarInactiveTintColor: colors.onSurfaceVariant,
         tabBarStyle: {
           backgroundColor: colors.card,
-          borderTopColor: colors.outlineVariant,
+          borderTopColor: colors.cardBorder,
+          height: 64 + Math.max(0, fontScale - 1) * 16 + insets.bottom,
+          paddingTop: Gap.xs,
+          paddingBottom: Math.max(insets.bottom, Gap.xs),
+          elevation: 0,
         },
         tabBarLabelStyle: {
-          fontFamily: Fonts.bodyMedium,
-          fontSize: 11,
+          fontFamily: Fonts.bodySemiBold,
+          fontSize: 12,
         },
       }}
     >
@@ -51,12 +55,14 @@ export default function TabLayout() {
           name={tab.name}
           options={{
             title: tab.title,
-            tabBarIcon: ({ focused, color, size }) => (
+            tabBarIcon: ({ focused, color }) => (
+              <View style={[styles.icon, focused && { backgroundColor: colors.accentSubtle }]}>
               <Ionicons
                 name={focused ? tab.iconActive : tab.icon}
-                size={size}
+                size={23}
                 color={color as string}
               />
+              </View>
             ),
           }}
         />
@@ -64,3 +70,5 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({ icon: { width: 56, height: 30, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' } });

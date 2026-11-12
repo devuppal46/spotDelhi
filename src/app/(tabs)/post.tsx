@@ -1,18 +1,6 @@
-/**
- * Post tab — create an event.
- *
- * Client validation mirrors create_event in
- * supabase/migrations/20240003000000_functions.sql (same rules, same messages).
- *
- * Redesign:
- * - Non-sticky header (scrolls with form content)
- * - Clean text headings without icons/emojis
- * - 24px Fraunces header with 2px letterSpacing
- * - Field labels uppercase 12px with letterSpacing: 1
- * - Ionicons checkmark-circle-outline on submit button
- * - Tactile press feedback on buttons and chips
- * - Safe area tab bar clearance (96dp)
- */
+import { Button } from '@/components/Button';
+import { FormInput as TextInput } from '@/components/FormInput';
+/** Event creation. Validation and submission follow the existing create_event contract. */
 
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
@@ -22,14 +10,12 @@ import DateTimePicker, {
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -38,7 +24,7 @@ import { useCreateEvent } from '@/hooks/useEvents';
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme, type SpotColors } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
 
@@ -231,6 +217,8 @@ export default function PostScreen() {
             </Text>
           </View>
 
+          <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Bring people together over something you love.</Text>
+          <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>The idea</Text>
           {/* ── Title ── */}
           <FieldLabel colors={colors} label="Title" counter={`${form.title.length}/${TITLE_MAX}`} />
           <TextInput
@@ -240,6 +228,7 @@ export default function PostScreen() {
             placeholder="e.g. Sunday chess in Lodhi Garden"
             placeholderTextColor={colors.onSurfaceVariant}
             editable={!busy}
+            invalid={!!errors.title}
             style={[inputStyle(colors, !!errors.title), styles.input]}
             accessibilityLabel="Title"
           />
@@ -260,6 +249,7 @@ export default function PostScreen() {
             placeholder="What will you do? Anything people should bring?"
             placeholderTextColor={colors.onSurfaceVariant}
             editable={!busy}
+            invalid={!!errors.description}
             style={[inputStyle(colors, !!errors.description), styles.multiline]}
             accessibilityLabel="Description"
           />
@@ -283,12 +273,12 @@ export default function PostScreen() {
                       backgroundColor: selected ? colors.accent : colors.card,
                       borderColor: selected ? colors.accent : errors.category ? colors.error : colors.cardBorder,
                     },
-                    Platform.OS === 'ios' && pressed && styles.iosChipPressed,
+                    pressed && styles.iosChipPressed,
                   ]}
                   accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ selected, disabled: busy }}
                 >
-                  <Text style={styles.chipEmoji}>{meta.emoji}</Text>
+                  <Ionicons name={meta.icon} size={18} color={selected ? colors.onAccent : colors.onSurfaceVariant} />
                   <Text
                     style={[
                       styles.chipLabel,
@@ -306,11 +296,12 @@ export default function PostScreen() {
           </View>
           <FieldError colors={colors} message={errors.category} />
 
+          <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>Make a plan</Text>
           {/* ── Date & time ── */}
           <FieldLabel colors={colors} label="Date & time (IST)" />
           <RowButton
             colors={colors}
-            icon="🗓️"
+            icon="calendar-outline"
             text={form.startsAt ? formatWhenLong(form.startsAt.toISOString()) : 'Pick date and time'}
             placeholder={!form.startsAt}
             hasError={!!errors.startsAt}
@@ -342,6 +333,7 @@ export default function PostScreen() {
               keyboardType="number-pad"
               maxLength={3}
               editable={!busy}
+              invalid={!!errors.capacity}
               style={[inputStyle(colors, !!errors.capacity), styles.capacityInput]}
               accessibilityLabel="Capacity"
             />
@@ -356,7 +348,7 @@ export default function PostScreen() {
           <FieldLabel colors={colors} label="Location" />
           <RowButton
             colors={colors}
-            icon="📌"
+            icon="location-outline"
             text={location ? location.name : 'Choose location'}
             placeholder={!location}
             hasError={!!errors.location}
@@ -376,35 +368,8 @@ export default function PostScreen() {
               {submitError}
             </Text>
           )}
-          <Pressable
-            onPress={handleSubmit}
-            disabled={busy}
-            android_ripple={{ color: colors.ripple, borderless: false }}
-            style={({ pressed }) => [
-              styles.submitBtn,
-              Shadow.button,
-              { backgroundColor: colors.accent, opacity: busy ? 0.7 : 1 },
-              Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Post event"
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.onAccent} />
-            ) : (
-              <View style={styles.submitRow}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={20}
-                  color={colors.onAccent}
-                  style={{ marginRight: Gap.xs + 2 }}
-                />
-                <Text style={[styles.submitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-                  Post event
-                </Text>
-              </View>
-            )}
-          </Pressable>
+          <Button label="Post event" onPress={handleSubmit} busy={busy} icon="add-circle-outline" />
+          <Text style={[styles.publishHint, { color: colors.onSurfaceVariant }]}>Your event will be visible to people nearby.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
       <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} />
@@ -438,14 +403,14 @@ function FieldLabel({ colors, label, counter }: { colors: SpotColors; label: str
 
 function FieldError({ colors, message }: { colors: SpotColors; message?: string }) {
   if (!message) return null;
-  return <Text style={[styles.fieldError, { color: colors.error, fontFamily: Fonts.body }]}>{message}</Text>;
+  return <Text accessibilityLiveRegion="polite" style={[styles.fieldError, { color: colors.error, fontFamily: Fonts.body }]}>{message}</Text>;
 }
 
 function RowButton({
   colors, icon, text, placeholder, hasError, disabled, onPress, accessibilityLabel,
 }: {
   colors: SpotColors;
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
   text: string;
   placeholder: boolean;
   hasError: boolean;
@@ -464,14 +429,13 @@ function RowButton({
           backgroundColor: colors.card,
           borderColor: hasError ? colors.error : colors.cardBorder,
         },
-        Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+        pressed && styles.iosBtnPressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
-      <Text style={styles.rowIcon}>{icon}</Text>
+      <Ionicons name={icon} size={20} color={colors.accent} />
       <Text
-        numberOfLines={1}
         style={[
           styles.rowText,
           {
@@ -502,9 +466,10 @@ function StepButton({
           backgroundColor: colors.card,
           opacity: disabled ? 0.4 : 1,
         },
-        Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+        pressed && styles.iosBtnPressed,
       ]}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       accessibilityLabel={label === '+' ? 'Increase capacity' : 'Decrease capacity'}
     >
       <Text style={[styles.stepText, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>{label}</Text>
@@ -515,6 +480,9 @@ function StepButton({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 23, marginTop: Gap.xs, marginBottom: Gap.sm },
+  sectionTitle: { fontSize: 22, lineHeight: 30, marginTop: Gap.lg },
+  publishHint: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.control },
   safe: { flex: 1 },
   flex: { flex: 1 },
   header: {
@@ -524,14 +492,17 @@ const styles = StyleSheet.create({
     marginBottom: Gap.sm,
   },
   headerTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: 2,
+    fontSize: 30,
+    lineHeight: 38,
+    letterSpacing: -0.5,
     fontWeight: '600',
   },
   scroll: {
-    padding: Gap.md,
-    paddingBottom: 96, // Tab bar safe clearance
+    padding: Gap.page,
+    paddingBottom: Gap.xl,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
   },
   labelRow: {
     flexDirection: 'row',
@@ -541,24 +512,23 @@ const styles = StyleSheet.create({
     marginBottom: Gap.xs + 2,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 16,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 14,
+    lineHeight: 20,
   },
   counter: { fontSize: 12, lineHeight: 16 },
   input: {
-    height: ButtonHeight,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderWidth: 1,
     borderRadius: Radius.md,
-    paddingHorizontal: Gap.md,
+    paddingHorizontal: Gap.page,
     fontSize: 16,
   },
   multiline: {
     minHeight: 110,
     borderWidth: 1,
     borderRadius: Radius.md,
-    paddingHorizontal: Gap.md,
+    paddingHorizontal: Gap.page,
     paddingTop: Gap.sm + 4,
     paddingBottom: Gap.sm + 4,
     fontSize: 15,
@@ -570,7 +540,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Gap.xs,
-    height: 36,
+    minHeight: 48,
+    paddingVertical: Gap.sm,
     paddingHorizontal: 12,
     borderRadius: Radius.full,
     borderWidth: 1,
@@ -586,19 +557,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Gap.sm,
-    height: ButtonHeight,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderWidth: 1,
     borderRadius: Radius.md,
-    paddingHorizontal: Gap.md,
+    paddingHorizontal: Gap.page,
     overflow: 'hidden',
   },
-  rowIcon: { fontSize: 16 },
   rowText: { flex: 1, fontSize: 15, lineHeight: 20 },
   rowChevron: { fontSize: 22, lineHeight: 24 },
-  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
+  stepperRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   stepBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    minHeight: 48,
     borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -608,27 +579,14 @@ const styles = StyleSheet.create({
   stepText: { fontSize: 22, lineHeight: 26 },
   capacityInput: {
     width: 72,
-    height: 44,
+    minHeight: 52,
     borderWidth: 1,
     borderRadius: Radius.md,
     textAlign: 'center',
     fontSize: 16,
   },
-  hint: { flex: 1, fontSize: 12, lineHeight: 16 },
+  hint: { flex: 1, minWidth: 120, fontSize: 12, lineHeight: 16 },
   submitError: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
-  submitBtn: {
-    height: ButtonHeight,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  submitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submitText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   iosBtnPressed: {
     transform: [{ scale: 0.98 }],
     opacity: 0.9,

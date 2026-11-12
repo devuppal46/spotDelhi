@@ -1,21 +1,11 @@
-/**
- * CategoryFilterBar — horizontal scrolling chip row.
- * "All" + 5 categories.
- *
- * Consumer-grade redesign:
- * - "All" chip has no emoji (cleaner label)
- * - 2px bottom indicator line under selected chip
- * - Android ripple / iOS scale tactile feedback
- */
+import { Ionicons } from '@expo/vector-icons';
+/** Accessible horizontal category filters using the shared category metadata. */
 
-import React from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
   type ViewStyle,
 } from 'react-native';
 
@@ -41,7 +31,7 @@ export function CategoryFilterBar({ selected, onChanged, style }: CategoryFilter
       {/* "All" chip — no emoji */}
       <Chip
         label="All"
-        emoji=""
+        icon="grid-outline"
         isSelected={selected === null}
         onPress={() => onChanged(null)}
         colors={colors}
@@ -53,7 +43,7 @@ export function CategoryFilterBar({ selected, onChanged, style }: CategoryFilter
           <Chip
             key={cat}
             label={meta.label}
-            emoji={meta.emoji}
+            icon={meta.icon}
             isSelected={selected === cat}
             onPress={() => onChanged(cat)}
             colors={colors}
@@ -66,13 +56,13 @@ export function CategoryFilterBar({ selected, onChanged, style }: CategoryFilter
 
 interface ChipProps {
   label: string;
-  emoji: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
   isSelected: boolean;
   onPress: () => void;
   colors: ReturnType<typeof useTheme>['colors'];
 }
 
-function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
+function Chip({ label, icon, isSelected, onPress, colors }: ChipProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -88,7 +78,7 @@ function Chip({ label, emoji, isSelected, onPress, colors }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
     >
-      {!!emoji && <Text style={styles.emoji}>{emoji}</Text>}
+      <Ionicons name={icon} size={16} color={isSelected ? colors.onAccent : colors.onSurfaceVariant} />
       <Text
         style={[
           styles.label,
@@ -136,13 +126,5 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     lineHeight: 18,
-  },
-  bottomIndicator: {
-    position: 'absolute',
-    bottom: 3,
-    left: 12,
-    right: 12,
-    height: 2,
-    borderRadius: 1,
   },
 });

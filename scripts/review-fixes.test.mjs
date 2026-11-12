@@ -67,6 +67,7 @@ test('deletion clears the local session without a global sign-out request', asyn
 function safety(storage) {
   return loadModule('src/components/SafetyTipsCard.tsx', {
     '@react-native-async-storage/async-storage': storage,
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
     react: {},
     'react-native': { StyleSheet: { create: (styles) => styles } },
     '@/lib/theme': { Gap: {}, Radius: {} },

@@ -5,12 +5,11 @@
  * opens the detail screen.
  */
 
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { EventCard } from '@/components/EventCard';
-import { CATEGORY_META } from '@/lib/categories';
 import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
@@ -71,8 +70,8 @@ export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: Ev
       )}
 
       {selected && (
-        <View style={styles.cardWrap}>
-          <EventCard view={selected} onPress={() => onOpenEvent(selected.id)} />
+        <ScrollView style={styles.cardWrap} contentContainerStyle={styles.cardContent}>
+
           <Pressable
             onPress={() => setSelectedId(null)}
             style={[styles.closeBtn, { backgroundColor: colors.card, borderColor: colors.outlineVariant }]}
@@ -82,7 +81,8 @@ export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: Ev
           >
             <Text style={[styles.closeText, { color: colors.onSurfaceVariant }]}>✕</Text>
           </Pressable>
-        </View>
+          <EventCard view={selected} onPress={() => onOpenEvent(selected.id)} />
+        </ScrollView>
       )}
     </View>
   );
@@ -100,18 +100,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   emptyText: { fontSize: 13, lineHeight: 18 },
+  cardContent: { paddingTop: Gap.sm, paddingBottom: Gap.xs },
   cardWrap: {
-    position: 'absolute',
+    maxHeight: '85%',
+    maxWidth: 600,    position: 'absolute',
     left: Gap.md,
     right: Gap.md,
     bottom: Gap.md,
   },
   closeBtn: {
-    position: 'absolute',
-    top: -Gap.sm,
-    right: -Gap.xs,
-    width: 28,
-    height: 28,
+    alignSelf: 'flex-end',
+    marginBottom: Gap.xs,
+    width: 48,
+    height: 48,
     borderRadius: Radius.full,
     borderWidth: 1,
     alignItems: 'center',

@@ -1,16 +1,6 @@
-/**
- * Profile tab — display name, email, settings (blocked users, legal, delete account), sign out.
- *
- * Redesign:
- * - Non-sticky header (scrolls with content)
- * - Clean text headings without icons/emojis
- * - Generated monogram avatar (28px Fraunces in 68x68 circle, fallback to '?')
- * - Card shadows and subtle borders
- * - Hairline divider with Gap.lg spacing before Sign out
- * - 24px Fraunces header with 2px letterSpacing
- * - Tactile press feedback on interactive rows and buttons
- * - Safe area scroll clearance (96dp)
- */
+import { Ionicons } from '@expo/vector-icons';
+import { FormInput as TextInput } from '@/components/FormInput';
+/** Profile editing, account settings and trust/safety controls. */
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -24,7 +14,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -153,7 +142,8 @@ export default function ProfileScreen() {
             </Text>
           </View>
 
-          <View style={{ height: Gap.md }} />
+          <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>A little about you. A space that feels safe.</Text>
+          <View style={{ height: Gap.lg }} />
 
           {/* ── Monogram Avatar ── */}
           <View style={[styles.avatarRing, { borderColor: colors.accentBorder30 }]}>
@@ -220,6 +210,8 @@ export default function ProfileScreen() {
                       fontFamily: Fonts.body,
                     },
                   ]}
+                  accessibilityLabel="Display name"
+                  invalid={!!saveError}
                   placeholder="Your name"
                   placeholderTextColor={colors.onSurfaceVariant}
                   autoCapitalize="words"
@@ -236,7 +228,7 @@ export default function ProfileScreen() {
                     style={({ pressed }) => [
                       styles.cancelBtn,
                       { borderColor: colors.cardBorder },
-                      Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                      pressed && styles.iosBtnPressed,
                     ]}
                     disabled={saving}
                   >
@@ -250,7 +242,7 @@ export default function ProfileScreen() {
                     style={({ pressed }) => [
                       styles.saveBtn,
                       { backgroundColor: colors.accent, opacity: saving ? 0.7 : 1 },
-                      Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                      pressed && styles.iosBtnPressed,
                     ]}
                     disabled={saving}
                   >
@@ -277,7 +269,7 @@ export default function ProfileScreen() {
                   android_ripple={{ color: colors.ripple, borderless: false }}
                   style={({ pressed }) => [
                     styles.editPressable,
-                    Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                    pressed && styles.iosBtnPressed,
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Edit display name"
@@ -326,12 +318,12 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.settingRow,
                 { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Blocked users"
             >
-              <Text style={styles.settingIcon}>🚫</Text>
+              <Ionicons name="person-remove-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
               <Text style={[styles.settingLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
                 Blocked users
               </Text>
@@ -345,12 +337,12 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.settingRow,
                 { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Privacy policy"
             >
-              <Text style={styles.settingIcon}>🔒</Text>
+              <Ionicons name="shield-checkmark-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
               <Text style={[styles.settingLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
                 Privacy Policy
               </Text>
@@ -364,12 +356,12 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.settingRow,
                 { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Terms of service"
             >
-              <Text style={styles.settingIcon}>📄</Text>
+              <Ionicons name="document-text-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
               <Text style={[styles.settingLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
                 Terms of Service
               </Text>
@@ -382,12 +374,12 @@ export default function ProfileScreen() {
               android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.settingRow,
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel="Delete account"
             >
-              <Text style={styles.settingIcon}>⚠️</Text>
+              <Ionicons name="trash-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
               <Text style={[styles.settingLabel, { color: colors.error, fontFamily: Fonts.body }]}>
                 Delete account
               </Text>
@@ -407,7 +399,7 @@ export default function ProfileScreen() {
             style={({ pressed }) => [
               styles.signOutBtn,
               { borderColor: colors.error, backgroundColor: colors.card },
-              Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+              pressed && styles.iosBtnPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Sign out"
@@ -483,7 +475,7 @@ function BlockedUsersModal({
             android_ripple={{ color: colors.ripple, borderless: true }}
             style={({ pressed }) => [
               styles.closeBtn,
-              Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+              pressed && styles.iosBtnPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Close"
@@ -541,7 +533,7 @@ function BlockedUsersModal({
                   style={({ pressed }) => [
                     styles.unblockBtn,
                     { borderColor: colors.cardBorder },
-                    Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                    pressed && styles.iosBtnPressed,
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`Unblock ${item.name}`}
@@ -605,7 +597,8 @@ function DeleteAccountModal({
       animationType="fade"
       onRequestClose={handleModalClose}
     >
-      <View style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}>
         <View style={[styles.deleteCard, { backgroundColor: colors.card }]}>
           <Text style={[styles.deleteTitle, { color: colors.error, fontFamily: Fonts.display }]}>
             Delete account?
@@ -624,6 +617,7 @@ function DeleteAccountModal({
               setConfirmText(t);
               setDeleteError(null);
             }}
+            accessibilityLabel="Type DELETE to confirm account deletion"
             placeholder="DELETE"
             placeholderTextColor={colors.onSurfaceVariant}
             autoCapitalize="characters"
@@ -649,12 +643,14 @@ function DeleteAccountModal({
           <View style={styles.deleteActions}>
             <Pressable
               onPress={handleModalClose}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: deleteAccount.isPending }}
               disabled={deleteAccount.isPending}
               android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
                 styles.cancelBtn,
                 { borderColor: colors.cardBorder },
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
             >
               <Text style={[styles.cancelBtnText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
@@ -664,6 +660,8 @@ function DeleteAccountModal({
 
             <Pressable
               onPress={handleDelete}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canDelete, busy: deleteAccount.isPending }}
               disabled={!canDelete}
               android_ripple={{ color: colors.ripple, borderless: false }}
               style={({ pressed }) => [
@@ -672,7 +670,7 @@ function DeleteAccountModal({
                   backgroundColor: colors.error,
                   opacity: !canDelete ? 0.4 : 1,
                 },
-                Platform.OS === 'ios' && pressed && styles.iosBtnPressed,
+                pressed && styles.iosBtnPressed,
               ]}
             >
               {deleteAccount.isPending ? (
@@ -685,7 +683,8 @@ function DeleteAccountModal({
             </Pressable>
           </View>
         </View>
-      </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -693,6 +692,7 @@ function DeleteAccountModal({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  subtitle: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 23, marginTop: Gap.xs },
   safe: {
     flex: 1,
   },
@@ -700,19 +700,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: Gap.md,
+    paddingHorizontal: Gap.page,
     paddingTop: Gap.sm,
-    paddingBottom: 96, // Tab bar safe clearance
+    paddingBottom: Gap.xl,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
   },
   header: {
     paddingTop: Gap.sm,
     paddingBottom: Gap.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: 2,
+    fontSize: 30,
+    lineHeight: 38,
+    letterSpacing: -0.5,
     fontWeight: '600',
   },
   avatarRing: {
@@ -773,7 +775,10 @@ const styles = StyleSheet.create({
   },
   editPressable: {
     paddingHorizontal: Gap.xs,
-    paddingVertical: 2,
+    minHeight: 48,
+    minWidth: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: Radius.sm,
     overflow: 'hidden',
   },
@@ -786,7 +791,8 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   input: {
-    height: 44,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderWidth: 1.5,
     borderRadius: Radius.sm,
     paddingHorizontal: Gap.sm + 4,
@@ -805,7 +811,9 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    height: ButtonHeight - 8,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.sm,
+    paddingHorizontal: Gap.sm,
     borderWidth: 1,
     borderRadius: Radius.md,
     alignItems: 'center',
@@ -818,7 +826,9 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 1,
-    height: ButtonHeight - 8,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.sm,
+    paddingHorizontal: Gap.sm,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -852,7 +862,8 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   signOutBtn: {
-    height: ButtonHeight,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
     borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -876,7 +887,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Gap.md,
+    paddingHorizontal: Gap.page,
     paddingVertical: Gap.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -886,7 +897,10 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   closeBtn: {
-    padding: Gap.xs,
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
+    alignItems: 'center',    padding: Gap.xs,
     borderRadius: Radius.sm,
     overflow: 'hidden',
   },
@@ -932,7 +946,8 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   unblockBtn: {
-    paddingHorizontal: Gap.md,
+    minHeight: 48,
+    justifyContent: 'center',    paddingHorizontal: Gap.page,
     paddingVertical: Gap.xs + 2,
     borderRadius: Radius.sm,
     borderWidth: 1,
@@ -943,13 +958,13 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   modalBackdrop: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: Gap.lg,
   },
   deleteCard: {
-    width: '100%',
+    maxWidth: 480,    width: '100%',
     borderRadius: Radius.lg,
     padding: Gap.lg,
   },
@@ -969,13 +984,15 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   deleteActions: {
-    flexDirection: 'row',
+    flexWrap: 'wrap',    flexDirection: 'row',
     gap: Gap.sm,
     marginTop: Gap.lg,
   },
   deleteBtn: {
     flex: 1,
-    height: ButtonHeight - 8,
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.sm,
+    paddingHorizontal: Gap.sm,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',

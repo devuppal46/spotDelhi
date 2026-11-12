@@ -1,14 +1,7 @@
-/**
- * SkeletonCard — shimmer placeholder while events load.
- * Port of Flutter SkeletonCard widget.
- *
- * Consumer-grade redesign:
- * - Native card shadow and subtle border
- * - Linear left-to-right shimmer sweep via Animated.Value + translateX interpolation
- */
+/** Event-shaped loading placeholder; respects system reduced-motion settings. */
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { Gap, Radius, Shadow, useTheme } from '@/lib/theme';
