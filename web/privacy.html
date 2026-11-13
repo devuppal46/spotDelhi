@@ -93,7 +93,7 @@
   <div class="container">
     <header>
       <h1>Privacy Policy</h1>
-      <p class="date">Last updated: November 2026</p>
+      <p class="date">Last updated: November 13, 2026</p>
     </header>
 
     <div class="content">
@@ -119,7 +119,7 @@
         <li><strong>Supabase:</strong> Cloud database, authentication, and backend infrastructure. Data is encrypted in transit and at rest.</li>
         <li><strong>Resend:</strong> Transactional email service for delivering one-time login passcodes.</li>
         <li><strong>Push Notification Services:</strong> Planned for a later phase; the current app does not collect push tokens. Before enabling notifications, we will update this policy to explain token storage and delivery providers.</li>
-        <li><strong>Crash Reporting & Analytics:</strong> Sentry and PostHog are planned for a later phase and are not integrated in the current app. Before enabling them, we will update this policy to describe the diagnostics and analytics collected.</li>
+        <li><strong>Crash Reporting & Analytics:</strong> Release builds configured for monitoring use Sentry for crash diagnostics (stack traces and app/runtime metadata) and PostHog for anonymous usage events: sign-in, event creation, joining, leaving, cancellation and report submission. PostHog uses a generated installation identifier; we do not link it to your account. We do not attach email, display name, event content, report text or coordinates to analytics events. Screen/touch recording, session replay and location enrichment are disabled. Sentry request data, user identity and error messages are removed from JavaScript error reports. Providers may process network metadata to deliver their services. Monitoring is disabled in development builds and when its configuration is absent.</li>
       </ul>
 
       <h2>4. Data Retention & Deletion Rights</h2>

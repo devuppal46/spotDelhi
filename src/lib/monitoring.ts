@@ -9,7 +9,7 @@ export function initializeMonitoring() {
   if (initialized || __DEV__) return;
   initialized = true;
   const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
-  if (dsn) Sentry.init({
+  try { if (dsn) Sentry.init({
     dsn,
     sendDefaultPii: false,
     tracesSampleRate: 0,
@@ -24,6 +24,8 @@ export function initializeMonitoring() {
       delete event.extra;
       delete event.breadcrumbs;
       delete event.message;
+      delete event.contexts;
+      delete event.tags;
       for (const exception of event.exception?.values ?? []) {
         exception.value = 'Application error (message redacted)';
         for (const frame of exception.stacktrace?.frames ?? []) delete frame.vars;
@@ -31,15 +33,18 @@ export function initializeMonitoring() {
       return event;
     },
   });
+  } catch { /* Invalid optional monitoring config must not prevent startup. */ }
   const key = process.env.EXPO_PUBLIC_POSTHOG_KEY;
   const host = process.env.EXPO_PUBLIC_POSTHOG_HOST;
-  if (key && host) analytics = new PostHog(key, {
+  try { if (key && host) analytics = new PostHog(key, {
     host,
     captureAppLifecycleEvents: false,
     enableSessionReplay: false,
     preloadFeatureFlags: false,
     personProfiles: 'never',
-  });
+    disableGeoip: true,
+    errorTracking: { autocapture: false },
+  }); } catch { /* The app works without analytics. */ }
 }
 
 /** Deliberately accepts no event properties, IDs, names or coordinates. */
