@@ -2,9 +2,9 @@ import type { ExpoConfig } from 'expo/config';
 
 // Preserve the custom scheme so existing OAuth callbacks and event links keep working.
 const config: ExpoConfig = {
-  "owner": "devople",
+  "owner": "spot-app",
   "name": "SpotDelhi",
-  "slug": "spot-rn",
+  "slug": "spot",
   "version": "1.0.0",
   "orientation": "portrait",
   "icon": "./assets/images/spot-icon.png",
@@ -77,7 +77,7 @@ export default (): ExpoConfig => {
     },
     extra: {
       eas: {
-        projectId: '5032ba03-687c-4e44-9ed5-2bd2b2af2057',
+        projectId: '9ab31c4e-52c6-4c91-b493-8eb6d4f05130',
       },
     },
   };
