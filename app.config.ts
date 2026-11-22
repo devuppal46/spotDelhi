@@ -2,6 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 
 // Preserve the custom scheme so existing OAuth callbacks and event links keep working.
 const config: ExpoConfig = {
+  "owner": "devople",
   "name": "SpotDelhi",
   "slug": "spot-rn",
   "version": "1.0.0",
@@ -73,6 +74,11 @@ export default (): ExpoConfig => {
     android: {
       ...config.android,
       config: { googleMaps: { apiKey: mapsKey } },
+    },
+    extra: {
+      eas: {
+        projectId: '5032ba03-687c-4e44-9ed5-2bd2b2af2057',
+      },
     },
   };
 };

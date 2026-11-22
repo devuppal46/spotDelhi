@@ -53,7 +53,9 @@ npx supabase gen types typescript --linked | Out-File -Encoding utf8 src/types/d
 npx tsc --noEmit
 node --test scripts/review-fixes.test.mjs scripts/monitoring.test.mjs
 npx expo-doctor@latest
-npx eas-cli build --platform android --profile development
+npx tsc --noEmit
+node --test scripts/review-fixes.test.mjs scripts/monitoring.test.mjs
+npx expo-doctor@latest
 npx eas-cli build --platform android --profile preview
 npx eas-cli build --platform android --profile production
 ```
