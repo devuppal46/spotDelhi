@@ -6,7 +6,7 @@
  */
 
 // Set this to the deployed HTTPS site URL when web/ is published.
-const SITE_URL: string | null = null;
+const SITE_URL: string | null = 'https://spotdelhi.vercel.app';
 
 export const Links = {
   /** Root of the public web site. */
