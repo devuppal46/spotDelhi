@@ -6,7 +6,7 @@ import { CATEGORY_META } from '@/lib/categories';
  * opens the detail screen.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
@@ -25,6 +25,10 @@ const DELTA = 0.12; // ~13 km view, roughly the feed radius around you
 
 export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: EventsMapProps) {
   const { colors, dark } = useTheme();
+  const mapRef = useRef<MapView>(null);
+  useEffect(() => {
+    mapRef.current?.animateToRegion({ latitude: center.lat, longitude: center.lng, latitudeDelta: DELTA, longitudeDelta: DELTA }, 300);
+  }, [center.lat, center.lng]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const withCoords = useMemo(
@@ -37,6 +41,7 @@ export function EventsMap({ events, center, showsUserLocation, onOpenEvent }: Ev
   return (
     <View style={styles.wrap}>
       <MapView
+        ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={{
           latitude: center.lat,

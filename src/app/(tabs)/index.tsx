@@ -1,6 +1,7 @@
 /** Nearby discovery with shared category, date and List/Map controls. */
 
 import { Ionicons } from '@expo/vector-icons';
+import { Button } from '@/components/Button';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -88,11 +89,15 @@ export default function HomeScreen() {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    const loc = await resolveBrowseLocation();
-    setLocation(loc);
-    await refetch();
-    setRefreshing(false);
-  }, [refetch]);
+    try {
+      const loc = await resolveBrowseLocation();
+      setLocation(loc);
+      // A changed query key fetches the new location automatically.
+      if (loc.lat === lat && loc.lng === lng) await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [lat, lng, refetch]);
 
   // ─── Infinite scroll ──────────────────────────────────────────────────────
 
@@ -132,6 +137,15 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {location?.isFallback && (
+        <View style={styles.locationNotice}>
+          <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
+            {location.reason ? `${location.reason}. ` : ''}Showing events around Connaught Place.
+          </Text>
+          <Button label="Retry location" variant="secondary" busy={refreshing}
+            onPress={() => void handleRefresh()} />
+        </View>
+      )}
       <CategoryFilterBar
         selected={selectedCategory}
         onChanged={setSelectedCategory}
@@ -166,7 +180,7 @@ export default function HomeScreen() {
         </View>
         <View style={[styles.locationLabel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
           <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
-          <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>Delhi NCR</Text>
+          <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>{location?.isFallback ? 'Connaught Place' : 'Delhi NCR'}</Text>
         </View>
       </View>
       {showSkeletons ? (
@@ -195,6 +209,18 @@ export default function HomeScreen() {
       ) : view === 'map' ? (
         <View style={styles.flex}>
           <ScrollView style={styles.mapControls} contentContainerStyle={{ flexGrow: 1 }}>{TopControls}</ScrollView>
+          <View style={styles.mapPaging}>
+            <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
+              {events.length} events loaded{hasNextPage ? ' · More available' : ''}
+            </Text>
+            {isFetchNextPageError && <Text accessibilityRole="alert" style={{ color: colors.error, fontFamily: Fonts.body }}>
+              {friendlyError(error)}
+            </Text>}
+            {(hasNextPage || isFetchNextPageError) && <Button
+              label={isFetchNextPageError ? 'Retry loading events' : 'Load more events'}
+              variant="secondary" busy={isFetchingNextPage}
+              onPress={() => { if (!isFetchingNextPage) void fetchNextPage(); }} />}
+          </View>
           <View style={styles.mapArea}>
             <EventsMap
               events={events}
@@ -256,6 +282,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  locationNotice: { paddingHorizontal: Gap.page, gap: Gap.sm, marginVertical: Gap.sm },
+  mapPaging: { paddingHorizontal: Gap.page, paddingBottom: Gap.sm, gap: Gap.xs },
   feedHeading: { flexShrink: 1 },
   clearFilters: { minHeight: 36, justifyContent: 'center', paddingRight: Gap.sm },
   clearText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
