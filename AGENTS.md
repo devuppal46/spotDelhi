@@ -38,7 +38,9 @@ The owner is a student developer, beginner at app dev. Environment is Windows Po
 - [ ] Phase 6: notifications, polish, sharing, tests, resilience (non-notification work implemented; DB/device verification pending; notifications deferred by owner)
 - [ ] Phase 7: PhonePe AppStore release (monitoring, Android identity, EAS profiles, assets and release guide implemented; credentials, legal deployment, signed-device verification and store submission pending)
 
-Review hardening (Phases 0–4): implemented with local TypeScript, regression, and Expo Doctor checks passing. The new `review_hardening` migration still needs the owner's database push and database/device verification. Legal pages remain unpublished.
+Review hardening (Phases 0–4): implemented. Owner confirmed remote migrations are up to date and regenerated database types. Legal pages are deployed at https://spotdelhi.vercel.app. Physical-device verification remains pending.
+
+Pre-build reliability review (2026-11-28): offline writes fail without queuing, foreground refresh is connected, join/post safety confirmations are guarded, map pagination and fallback-location feedback are available, and EAS validates required build variables. SDK-compatible dependencies updated; TypeScript, 20 local regression tests, Expo Doctor (20/20), and Android prebuild pass. The Room startup fix still needs a fresh signed APK test. Six moderate npm audit findings remain in transitive Expo/Sentry tooling dependencies; no forced downgrades applied. Notifications remain deferred.
 
 ---
 
