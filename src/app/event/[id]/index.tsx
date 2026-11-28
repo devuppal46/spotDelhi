@@ -23,7 +23,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MessageState } from '@/components/MessageState';
-import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
+import { SafetyTipsCard, checkShowSafetyTips, acknowledgeSafetyTips } from '@/components/SafetyTipsCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useJoinEvent, useLeaveEvent, useEvent } from '@/hooks/useEvents';
 import { useReportEvent, useBlockUser } from '@/hooks/useTrustSafety';
@@ -419,7 +419,8 @@ function EventDetail({
 }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [safetyVisible, setSafetyVisible] = useState(false);
-  const [pendingJoin, setPendingJoin] = useState(false);
+  const pendingJoin = useRef(false);
+  const joiningRef = useRef(false);
 
   const join = useJoinEvent();
   const leave = useLeaveEvent();
@@ -429,32 +430,36 @@ function EventDetail({
   const started = isEventStarted(event.startsAt);
   const cancelled = event.status === 'cancelled';
 
-  const handleJoin = useCallback(async () => {
-    setActionError(null);
-    const shouldShow = await checkShowSafetyTips('join');
-    if (shouldShow) {
-      setPendingJoin(true);
-      setSafetyVisible(true);
-      return;
-    }
-    await doJoin();
-  }, [event.id, join]);
-
   const doJoin = useCallback(async () => {
     try {
       await join.mutateAsync(event.id);
     } catch (e) {
       setActionError(friendlyError(e));
+    } finally {
+      joiningRef.current = false;
     }
   }, [event.id, join]);
 
-  const handleSafetyDismiss = useCallback(async () => {
-    setSafetyVisible(false);
-    if (pendingJoin) {
-      setPendingJoin(false);
-      await doJoin();
+  const handleJoin = useCallback(async () => {
+    if (joiningRef.current || busy) return;
+    joiningRef.current = true;
+    setActionError(null);
+    const shouldShow = await checkShowSafetyTips('join');
+    if (shouldShow) {
+      pendingJoin.current = true;
+      setSafetyVisible(true);
+      return;
     }
-  }, [pendingJoin, doJoin]);
+    await doJoin();
+  }, [busy, doJoin]);
+
+  const handleSafetyDismiss = useCallback(async () => {
+    if (!pendingJoin.current) return;
+    pendingJoin.current = false;
+    setSafetyVisible(false);
+    await acknowledgeSafetyTips('join');
+    await doJoin();
+  }, [doJoin]);
 
   const handleLeave = useCallback(async () => {
     setActionError(null);
@@ -613,7 +618,12 @@ function EventDetail({
       )}
 
       {/* ── Safety tips ── */}
-      <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} />
+      <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} onCancel={() => {
+        if (!pendingJoin.current) return;
+        pendingJoin.current = false;
+        joiningRef.current = false;
+        setSafetyVisible(false);
+      }} />
     </View>
   );
 }

@@ -27,7 +27,7 @@ import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
 import { ButtonHeight, FilterChip, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
-import { SafetyTipsCard, checkShowSafetyTips } from '@/components/SafetyTipsCard';
+import { SafetyTipsCard, checkShowSafetyTips, acknowledgeSafetyTips } from '@/components/SafetyTipsCard';
 
 // ─── Rules (mirror create_event) ──────────────────────────────────────────────
 
@@ -86,6 +86,7 @@ export default function PostScreen() {
   const [iosPickerOpen, setIosPickerOpen] = useState(false);
   const [safetyVisible, setSafetyVisible] = useState(false);
   const submittingRef = useRef(false);
+  const pendingSafety = useRef(false);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -143,10 +144,10 @@ export default function PostScreen() {
   };
 
   const doCreate = async () => {
-    if (submittingRef.current || create.isPending) return;
-    if (!location || !form.category || !form.startsAt) return;
-
-    submittingRef.current = true;
+    if (!location || !form.category || !form.startsAt) {
+      submittingRef.current = false;
+      return;
+    }
     try {
       const created = await create.mutateAsync({
         title: form.title.trim(),
@@ -178,8 +179,10 @@ export default function PostScreen() {
     setSubmitError(null);
     if (Object.values(e).some(Boolean) || !location || !form.category || !form.startsAt) return;
 
+    submittingRef.current = true;
     const shouldShow = await checkShowSafetyTips('post');
     if (shouldShow) {
+      pendingSafety.current = true;
       setSafetyVisible(true);
       return;
     }
@@ -188,7 +191,10 @@ export default function PostScreen() {
   };
 
   const handleSafetyDismiss = async () => {
+    if (!pendingSafety.current) return;
+    pendingSafety.current = false;
     setSafetyVisible(false);
+    await acknowledgeSafetyTips('post');
     await doCreate();
   };
 
@@ -367,7 +373,12 @@ export default function PostScreen() {
           <Text style={[styles.publishHint, { color: colors.onSurfaceVariant }]}>Your event will be visible to people nearby.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
-      <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} />
+      <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} onCancel={() => {
+        if (!pendingSafety.current) return;
+        pendingSafety.current = false;
+        submittingRef.current = false;
+        setSafetyVisible(false);
+      }} />
     </SafeAreaView>
   );
 }

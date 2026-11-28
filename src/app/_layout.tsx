@@ -18,12 +18,13 @@ import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import NetInfo from '@react-native-community/netinfo';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import * as Linking from 'expo-linking';
-import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { QueryClientProvider, onlineManager, focusManager } from '@tanstack/react-query';
+import { createQueryClient } from '@/lib/queryClient';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, Platform, useColorScheme } from 'react-native';
 
 import { AuthProvider, useSession } from '@/lib/auth';
 import { DarkColors, LightColors } from '@/lib/theme';
@@ -39,7 +40,7 @@ onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((state) =
   setOnline(state.isConnected !== false && state.isInternetReachable !== false);
 }));
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 
 // ─── Inner layout (uses auth context) ────────────────────────────────────────
 
@@ -117,6 +118,14 @@ function AppStack() {
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 function RootLayout() {
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    focusManager.setFocused(AppState.currentState === 'active');
+    const subscription = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

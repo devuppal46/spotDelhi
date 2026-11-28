@@ -3,25 +3,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * SafetyTipsCard — shown once on the first Join and the first Post.
  *
  * Persisted via AsyncStorage keys:
- *   spot_safety_join_shown  — set after first join
- *   spot_safety_post_shown  — set after first post
+ *   spot_safety_join_shown  — set after acknowledging join tips
+ *   spot_safety_post_shown  — set after acknowledging post tips
  *
- * Usage:
- *   <SafetyTipsCard context="join" onDismiss={...} />
- *   <SafetyTipsCard context="post" onDismiss={...} />
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
-import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Button } from '@/components/Button';
+import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 // ─── Storage keys ─────────────────────────────────────────────────────────────
 
@@ -34,7 +31,7 @@ const KEYS = {
 
 /**
  * Call before the first join / post mutation.
- * Returns true if the card should be shown, and marks it as shown.
+ * Returns true until the user explicitly acknowledges the tips.
  */
 export async function checkShowSafetyTips(
   context: 'join' | 'post',
@@ -43,11 +40,18 @@ export async function checkShowSafetyTips(
   try {
     const already = await AsyncStorage.getItem(key);
     if (already) return false;
-    await AsyncStorage.setItem(key, '1');
   } catch {
     // If persistence fails, still show the tips and allow joining/posting.
   }
   return true;
+}
+
+export async function acknowledgeSafetyTips(context: 'join' | 'post'): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS[context], '1');
+  } catch {
+    // Storage failure must not block the action; show the tips again next time.
+  }
 }
 
 // ─── Tips content ─────────────────────────────────────────────────────────────
@@ -64,9 +68,10 @@ const TIPS = [
 interface SafetyTipsCardProps {
   visible: boolean;
   onDismiss: () => void;
+  onCancel: () => void;
 }
 
-export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
+export function SafetyTipsCard({ visible, onDismiss, onCancel }: SafetyTipsCardProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -75,7 +80,7 @@ export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onDismiss}
+      onRequestClose={onCancel}
       statusBarTranslucent
     >
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
@@ -110,20 +115,10 @@ export function SafetyTipsCard({ visible, onDismiss }: SafetyTipsCardProps) {
             ))}
           </ScrollView>
 
-          {/* Got it */}
-          <Pressable
-            onPress={onDismiss}
-            style={({ pressed }) => [
-              styles.btn,
-              { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Got it"
-          >
-            <Text style={[styles.btnText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-              Got it, let's go!
-            </Text>
-          </Pressable>
+          <View style={styles.actions}>
+            <Button label="Got it, let's go!" onPress={onDismiss} />
+            <Button label="Cancel" variant="secondary" onPress={onCancel} />
+          </View>
         </View>
       </View>
     </Modal>
@@ -180,18 +175,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
-  btn: {
-    marginTop: Gap.lg,
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.control,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnText: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '600',
-  },
+  actions: { marginTop: Gap.lg, gap: Gap.sm },
 });
-

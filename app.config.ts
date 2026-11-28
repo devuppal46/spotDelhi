@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+const { validateBuildEnv } = require('./scripts/validate-build-env');
 
 // Preserve the custom scheme so existing OAuth callbacks and event links keep working.
 const config: ExpoConfig = {
@@ -21,7 +22,6 @@ const config: ExpoConfig = {
     },
     "predictiveBackGestureEnabled": false,
     "package": "com.dev.uppal",
-    "versionCode": 1,
     "permissions": [
       "android.permission.ACCESS_COARSE_LOCATION",
       "android.permission.ACCESS_FINE_LOCATION"
@@ -44,7 +44,7 @@ const config: ExpoConfig = {
     "./plugins/withRoomKeepRules",
     "expo-router",
     "expo-localization",
-    ["@sentry/react-native/expo", { "organization": process.env.SENTRY_ORG, "project": process.env.SENTRY_PROJECT }],
+    ["@sentry/react-native", { "organization": process.env.SENTRY_ORG, "project": process.env.SENTRY_PROJECT }],
     [
       "expo-splash-screen",
       {
@@ -66,6 +66,7 @@ const config: ExpoConfig = {
 };
 
 export default (): ExpoConfig => {
+  validateBuildEnv(process.env);
   const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
   if (process.env.EAS_BUILD_PROFILE === 'production' && !mapsKey) {
     throw new Error('Set GOOGLE_MAPS_API_KEY in the production EAS environment before building.');

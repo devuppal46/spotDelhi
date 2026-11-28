@@ -71,6 +71,7 @@ function safety(storage) {
     react: {},
     'react-native': { StyleSheet: { create: (styles) => styles } },
     '@/lib/theme': { Gap: {}, Radius: {} },
+    '@/components/Button': {},
   });
 }
 
@@ -79,12 +80,16 @@ test('safety tips show on storage read/write failures instead of blocking an act
   assert.equal(await readFails.checkShowSafetyTips('join'), true);
   const writeFails = safety({ getItem: async () => null, setItem: async () => { throw new Error('Disk full'); } });
   assert.equal(await writeFails.checkShowSafetyTips('post'), true);
+  await writeFails.acknowledgeSafetyTips('post');
+  assert.equal(await writeFails.checkShowSafetyTips('post'), true);
 });
 
 test('join and post safety tips have separate persisted flags', async () => {
   const flags = new Map();
   const tips = safety({ getItem: async (key) => flags.get(key), setItem: async (key, value) => flags.set(key, value) });
   assert.equal(await tips.checkShowSafetyTips('join'), true);
+  assert.equal(await tips.checkShowSafetyTips('join'), true);
+  await tips.acknowledgeSafetyTips('join');
   assert.equal(await tips.checkShowSafetyTips('join'), false);
   assert.equal(await tips.checkShowSafetyTips('post'), true);
 });
