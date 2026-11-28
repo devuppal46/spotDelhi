@@ -169,18 +169,20 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* ── Brand ── */}
-          <View style={styles.brandBlock}>
-            <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
-              <Ionicons name="people" size={28} color={colors.onAccent} />
+          {/* ── Brand (hidden during OTP step) ── */}
+          {step === 'email' && (
+            <View style={styles.brandBlock}>
+              <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
+                <Ionicons name="people" size={28} color={colors.onAccent} />
+              </View>
+              <Text style={[styles.wordmark, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+                spot
+              </Text>
+              <Text style={[styles.tagline, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+                Meet people near you, in real life.
+              </Text>
             </View>
-            <Text style={[styles.wordmark, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-              spot
-            </Text>
-            <Text style={[styles.tagline, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              Meet people near you, in real life.
-            </Text>
-          </View>
+          )}
 
           {/* ── Auth area ── */}
           <View style={styles.authBlock}>
@@ -498,9 +500,8 @@ const styles = StyleSheet.create({
   },
   codeInput: {
     textAlign: 'center',
-    fontSize: 22,
-    letterSpacing: 6,
-    minHeight: ButtonHeight + Gap.md,
+    fontSize: 20,
+    letterSpacing: 3,
   },
   errorText: { fontSize: 13, lineHeight: 18, marginTop: Gap.xs },
   hint: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.sm },

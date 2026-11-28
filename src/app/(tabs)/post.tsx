@@ -219,7 +219,7 @@ export default function PostScreen() {
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {/* ── Non-sticky Header (scrolls with form) ── */}
-          <ScreenHeading title="Post an event" subtitle="Turn a shared interest into a plan." />
+          <ScreenHeading title="Post an event" />
           <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>The idea</Text>
           {/* ── Title ── */}
           <FieldLabel colors={colors} label="Title" counter={`${form.title.length}/${TITLE_MAX}`} />

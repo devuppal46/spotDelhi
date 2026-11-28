@@ -526,7 +526,7 @@ function EventDetail({
       </ScrollView>
       <View style={[styles.actionDock, { backgroundColor: colors.card, borderTopColor: colors.cardBorder }]}>
       <Text style={[styles.dockLabel, { color: colors.onSurfaceVariant }]}>
-        {cancelled ? 'This gathering has been cancelled' : event.joinedByMe ? "You're on the guest list" : event.hostedByMe ? 'Your gathering, your community' : 'Make room for a new connection'}
+        {cancelled ? 'Cancelled' : event.joinedByMe ? "You're going ✓" : event.hostedByMe ? 'Your event' : event.spotsLeft === 0 ? 'Event full' : `${event.spotsLeft} spot${event.spotsLeft === 1 ? '' : 's'} left`}
       </Text>
       {/* ── Action error ── */}
       {!!actionError && (

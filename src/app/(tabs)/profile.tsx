@@ -138,14 +138,14 @@ export default function ProfileScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* ── Non-sticky Header (scrolls with content) ── */}
-          <ScreenHeading title="Profile" subtitle="Your identity, preferences and safety." />
+          <ScreenHeading title="Profile" />
           <View style={{ height: Gap.md }} />
 
           <View style={[styles.identity, { backgroundColor: colors.skeletonHighlight }]}>
-            <Avatar.Text size={64} label={initial} style={{ backgroundColor: colors.accent }} color={colors.onAccent} labelStyle={{ fontFamily: Fonts.display }} />
+            <Avatar.Text size={60} label={initial} style={{ backgroundColor: colors.accent }} color={colors.onAccent} labelStyle={{ fontFamily: Fonts.display }} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.identityTitle, { color: colors.onSurface }]}>{displayName || 'Your Spot profile'}</Text>
-              <Text style={[styles.identitySubtitle, { color: colors.onSurfaceVariant }]}>A familiar face at your next gathering.</Text>
+              <Text style={[styles.identityTitle, { color: colors.onSurface }]}>{displayName || 'Your profile'}</Text>
+              <Text style={[styles.identitySubtitle, { color: colors.onSurfaceVariant }]}>{user?.email ?? ''}</Text>
             </View>
           </View>
 
@@ -521,9 +521,9 @@ function DeleteAccountModal({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.lg, borderRadius: Radius.lg, marginBottom: Gap.lg },
-  identityTitle: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 32 },
-  identitySubtitle: { fontFamily: Fonts.body, fontSize: 13, lineHeight: 20, marginTop: Gap.xs },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.md, borderRadius: Radius.lg, marginBottom: Gap.md },
+  identityTitle: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 28 },
+  identitySubtitle: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, marginTop: 2 },
   settingTitle: { fontFamily: Fonts.bodyMedium, fontSize: 15 },
   settingDescription: { fontFamily: Fonts.body, fontSize: 12 },
   safe: {

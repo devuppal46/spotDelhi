@@ -68,13 +68,12 @@ export default function MyEventsScreen() {
   // ─── Header & Segmented Control (scrolls with content) ────────────────────
   const ListHeader = (
     <View style={styles.topControls}>
-      <ScreenHeading title="My events" subtitle="Your upcoming plans and past gatherings." />
+      <ScreenHeading title="My events" />
       {!query.isPending && !query.isError && <View style={[styles.summary, { backgroundColor: colors.skeletonHighlight }]}>
         <Text style={[styles.summaryNumber, { color: colors.accent }]}>{upcomingEvents.length}</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.summaryTitle, { color: colors.onSurface }]}>{segment === 'hosting' ? 'Upcoming gatherings you host' : 'Plans to look forward to'}</Text>
-          <Text style={[styles.summaryText, { color: colors.onSurfaceVariant }]}>{segment === 'hosting' ? 'Good company starts with you.' : 'Your next connection is waiting.'}</Text>
-        </View>
+        <Text style={[styles.summaryTitle, { color: colors.onSurfaceVariant }]}>
+          {segment === 'hosting' ? 'upcoming' : 'joined'}
+        </Text>
       </View>}
       <SegmentedControl value={segment} onChange={setSegment} options={[
         { value: 'hosting', label: 'Hosting', icon: 'people-outline' },
@@ -166,10 +165,9 @@ export default function MyEventsScreen() {
 }
 
 const styles = StyleSheet.create({
-  summary: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.lg, borderRadius: Radius.lg, marginBottom: Gap.lg },
-  summaryNumber: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 48 },
-  summaryTitle: { fontFamily: Fonts.bodySemiBold, fontSize: 15, lineHeight: 22 },
-  summaryText: { fontFamily: Fonts.body, fontSize: 13, lineHeight: 20, marginTop: Gap.xs },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.md, borderRadius: Radius.lg, marginBottom: Gap.md },
+  summaryNumber: { fontFamily: Fonts.display, fontSize: 36, lineHeight: 44 },
+  summaryTitle: { fontFamily: Fonts.bodySemiBold, fontSize: 14, lineHeight: 20 },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,

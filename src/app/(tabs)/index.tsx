@@ -119,8 +119,7 @@ export default function HomeScreen() {
   const TopControls = (
     <View style={styles.topControls}>
       {view === 'list' && <View style={styles.intro}>
-        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Good plans.\nGreat company.'}</Text>
-        <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Meet your people, a little closer to home.</Text>
+        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>Events near you</Text>
       </View>}
       <View style={styles.discoveryRow}>
         <Button label={filterCount ? `Filters · ${filterCount}` : 'Filters'}
@@ -283,8 +282,8 @@ const styles = StyleSheet.create({
   brandDot: { width: 8, height: 8, borderRadius: Radius.full },
   locationLabel: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
   locationText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
-  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.lg, paddingBottom: Gap.lg },
-  headline: { ...Typography.hero, fontFamily: Fonts.display },
+  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.md, paddingBottom: Gap.sm },
+  headline: { ...Typography.heading, fontFamily: Fonts.display },
   subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.xs },
   discoveryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Gap.sm, paddingHorizontal: Gap.page },
   viewSwitch: { width: 160 },
