@@ -41,6 +41,7 @@ const config: ExpoConfig = {
     "favicon": "./assets/images/favicon.png"
   },
   "plugins": [
+    "./plugins/withRoomKeepRules",
     "expo-router",
     "expo-localization",
     ["@sentry/react-native/expo", { "organization": process.env.SENTRY_ORG, "project": process.env.SENTRY_PROJECT }],
