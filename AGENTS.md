@@ -42,6 +42,8 @@ Review hardening (Phases 0–4): implemented. Owner confirmed remote migrations 
 
 Pre-build reliability review (2026-11-28): offline writes fail without queuing, foreground refresh is connected, join/post safety confirmations are guarded, map pagination and fallback-location feedback are available, and EAS validates required build variables. SDK-compatible dependencies updated; TypeScript, 20 local regression tests, Expo Doctor (20/20), and Android prebuild pass. The Room startup fix still needs a fresh signed APK test. Six moderate npm audit findings remain in transitive Expo/Sentry tooling dependencies; no forced downgrades applied. Notifications remain deferred.
 
+UI migration (2026-11-28): owner approved React Native Paper and chose concept A (editorial). Paper 5 is integrated with the existing light/dark theme and shared Button. Home uses a single Filters control, a draft/apply filter sheet, removable active chips, and editorial Paper event cards. Layout still needs physical-device/large-text visual verification; remaining screen redesigns are not complete. Keep plain StyleSheet and theme tokens for custom layouts.
+
 ---
 
 ## 3. Hard rules and Definition of Done

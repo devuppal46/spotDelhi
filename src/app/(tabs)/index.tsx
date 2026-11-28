@@ -8,7 +8,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -17,13 +16,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CategoryFilterBar } from '@/components/CategoryFilterBar';
+import { Chip } from 'react-native-paper';
+import { EventFilters } from '@/components/EventFilters';
 import { EventCard } from '@/components/EventCard';
 import { EventsMap } from '@/components/EventsMap';
 import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useNearbyEvents } from '@/hooks/useEvents';
-import type { EventCategory } from '@/lib/categories';
+import { CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { browseDateRange, type DateFilter, friendlyError } from '@/lib/format';
 import { CONNAUGHT_PLACE, resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
 import { Fonts, Gap, Radius, Typography, useTheme } from '@/lib/theme';
@@ -51,6 +51,8 @@ export default function HomeScreen() {
   const [locationLoading, setLocationLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [dateFilter, setDateFilter] = useState<DateFilter>('anytime');
+  const [filtersVisible, setFiltersVisible] = useState(false);
+  const filterCount = Number(!!selectedCategory) + Number(dateFilter !== 'anytime');
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 30_000);
@@ -117,18 +119,12 @@ export default function HomeScreen() {
   const TopControls = (
     <View style={styles.topControls}>
       {view === 'list' && <View style={styles.intro}>
-        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Make room for real life.'}</Text>
-        <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Local plans. New faces. Good times.</Text>
+        <Text accessibilityRole="header" style={[styles.headline, { color: colors.onSurface }]}>{'Good plans.\nGreat company.'}</Text>
+        <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>Meet your people, a little closer to home.</Text>
       </View>}
       <View style={styles.discoveryRow}>
-        <View style={styles.feedHeading}>
-          <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>Explore nearby</Text>
-          {(selectedCategory || dateFilter !== 'anytime') && <Pressable accessibilityRole="button"
-            accessibilityLabel="Clear all event filters" onPress={() => { setSelectedCategory(null); setDateFilter('anytime'); }}
-            style={styles.clearFilters} android_ripple={{ color: colors.ripple }}>
-            <Text style={[styles.clearText, { color: colors.accent }]}>Reset filters</Text>
-          </Pressable>}
-        </View>
+        <Button label={filterCount ? `Filters · ${filterCount}` : 'Filters'}
+          icon="options-outline" variant="secondary" onPress={() => setFiltersVisible(true)} />
         <View style={styles.viewSwitch}>
           <SegmentedControl value={view} onChange={setView} options={[
             { value: 'list', label: 'List', icon: 'list-outline' },
@@ -136,6 +132,16 @@ export default function HomeScreen() {
           ]} />
         </View>
       </View>
+      {filterCount > 0 && <View style={styles.activeFilters}>
+        {selectedCategory && <Chip onClose={() => setSelectedCategory(null)} closeIconAccessibilityLabel="Remove category filter"
+          onPress={() => setFiltersVisible(true)} textStyle={styles.activeFilterText}>
+          {CATEGORY_META[selectedCategory].label}
+        </Chip>}
+        {dateFilter !== 'anytime' && <Chip onClose={() => setDateFilter('anytime')} closeIconAccessibilityLabel="Remove date filter"
+          onPress={() => setFiltersVisible(true)} textStyle={styles.activeFilterText}>
+          {dateFilter === 'today' ? 'Today' : 'This weekend'}
+        </Chip>}
+      </View>}
 
       {location?.isFallback && (
         <View style={styles.locationNotice}>
@@ -146,22 +152,6 @@ export default function HomeScreen() {
             onPress={() => void handleRefresh()} />
         </View>
       )}
-      <CategoryFilterBar
-        selected={selectedCategory}
-        onChanged={setSelectedCategory}
-        style={{ paddingTop: Gap.xs }}
-      />
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateFilters} style={{ flexGrow: 0 }}>
-        {([['anytime', 'Anytime'], ['today', 'Today'], ['weekend', 'This weekend']] as const).map(([value, label]) => (
-          <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: dateFilter === value }}
-            android_ripple={{ color: colors.ripple }}
-            onPress={() => setDateFilter(value)}
-            style={[styles.dateChip, { backgroundColor: dateFilter === value ? colors.accentSubtle : colors.surface, borderColor: dateFilter === value ? colors.accentBorder30 : colors.cardBorder }]}>
-            <Text style={{ fontFamily: Fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: dateFilter === value ? colors.accent : colors.onSurfaceVariant }}>{label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
       {isError && !!data && !isFetchNextPageError && (
         <MessageState emoji="⚠️" title="Couldn't refresh events" message={friendlyError(error)}
           actionLabel="Try again" onAction={() => void refetch()} />
@@ -171,7 +161,10 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.surface }]}>
-      <View style={[styles.header, { backgroundColor: colors.skeletonHighlight, borderBottomColor: colors.cardBorder }]}>
+      {filtersVisible && <EventFilters category={selectedCategory} date={dateFilter}
+        onDismiss={() => setFiltersVisible(false)}
+        onApply={(category, date) => { setSelectedCategory(category); setDateFilter(date); setFiltersVisible(false); }} />}
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.cardBorder }]}>
         <View style={styles.brandGroup}>
         <View style={[styles.brandDot, { backgroundColor: colors.brand }]} />
         <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>
@@ -282,23 +275,19 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  activeFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.sm, paddingHorizontal: Gap.page, paddingTop: Gap.control },
+  activeFilterText: { fontFamily: Fonts.bodyMedium },
   locationNotice: { paddingHorizontal: Gap.page, gap: Gap.sm, marginVertical: Gap.sm },
   mapPaging: { paddingHorizontal: Gap.page, paddingBottom: Gap.sm, gap: Gap.xs },
-  feedHeading: { flexShrink: 1 },
-  clearFilters: { minHeight: 36, justifyContent: 'center', paddingRight: Gap.sm },
-  clearText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
   brandGroup: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   brandDot: { width: 8, height: 8, borderRadius: Radius.full },
   locationLabel: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, flexDirection: 'row', alignItems: 'center', gap: Gap.xs },
   locationText: { ...Typography.caption, fontFamily: Fonts.bodyMedium },
-  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.sm, paddingBottom: Gap.control },
-  headline: { ...Typography.heading, fontFamily: Fonts.display },
+  intro: { paddingHorizontal: Gap.page, paddingTop: Gap.lg, paddingBottom: Gap.lg },
+  headline: { ...Typography.hero, fontFamily: Fonts.display },
   subtitle: { ...Typography.body, fontFamily: Fonts.body, marginTop: Gap.xs },
   discoveryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Gap.sm, paddingHorizontal: Gap.page },
-  sectionLabel: { ...Typography.label, fontFamily: Fonts.bodySemiBold },
   viewSwitch: { width: 160 },
-  dateFilters: { flexDirection: 'row', gap: Gap.sm, paddingHorizontal: Gap.page, paddingVertical: Gap.xs },
-  dateChip: { minHeight: 36, justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm },
   safe: {
     flex: 1,
   },
