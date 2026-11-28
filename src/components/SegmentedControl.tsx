@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Fonts, Gap, Radius, TouchTarget, Typography, useTheme } from '@/lib/theme';
+import { StyleSheet } from 'react-native';
+import { SegmentedButtons } from 'react-native-paper';
+import { Fonts, TouchTarget, useTheme } from '@/lib/theme';
 
 export function SegmentedControl<T extends string>({ value, options, onChange }: {
   value: T;
@@ -8,25 +9,16 @@ export function SegmentedControl<T extends string>({ value, options, onChange }:
   onChange: (value: T) => void;
 }) {
   const { colors } = useTheme();
-  return <View style={[styles.track, { backgroundColor: colors.skeletonHighlight, borderColor: colors.cardBorder }]}>
-    {options.map(option => {
-      const selected = value === option.value;
-      const color = selected ? colors.accent : colors.onSurfaceVariant;
-      return <Pressable key={option.value} onPress={() => onChange(option.value)}
-        accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={option.label}
-        android_ripple={{ color: colors.ripple }}
-        style={({ pressed }) => [styles.option, selected && { backgroundColor: colors.card }, pressed && styles.pressed]}>
-        {option.icon && <Ionicons name={option.icon} color={color} size={16} />}
-        <Text style={[styles.label, { color }]}>{option.label}</Text>
-      </Pressable>;
-    })}
-  </View>;
+  return <SegmentedButtons value={value} onValueChange={value => onChange(value as T)}
+    buttons={options.map(option => ({
+      value: option.value, label: option.label,
+      accessibilityLabel: option.label,
+      checkedColor: colors.accent, uncheckedColor: colors.onSurfaceVariant,
+      icon: option.icon ? ({ size, color }) => <Ionicons name={option.icon} size={size} color={color} /> : undefined,
+      style: styles.option, labelStyle: styles.label,
+    }))} />;
 }
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderWidth: 1, padding: 2, borderRadius: Radius.md },
-  option: { flex: 1, minHeight: TouchTarget, paddingHorizontal: Gap.sm, paddingVertical: Gap.sm,
-    flexDirection: 'row', gap: Gap.xs, alignItems: 'center', justifyContent: 'center',
-    borderRadius: Radius.sm, overflow: 'hidden' },
-  label: { ...Typography.label, fontFamily: Fonts.bodySemiBold, flexShrink: 1, textAlign: 'center' },
-  pressed: { opacity: 0.7 },
+  option: { minHeight: TouchTarget, justifyContent: 'center' },
+  label: { fontFamily: Fonts.bodySemiBold, fontSize: 12 },
 });

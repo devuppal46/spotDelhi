@@ -1,3 +1,5 @@
+import { Button } from '@/components/Button';
+import { ProgressBar } from 'react-native-paper';
 /** Host-only attendee list and event cancellation. */
 
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +21,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useAttendees, useCancelEvent, useEvent } from '@/hooks/useEvents';
 import { formatWhen, friendlyError } from '@/lib/format';
-import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
 export default function ManageEventScreen() {
@@ -179,16 +181,18 @@ export default function ManageEventScreen() {
               </Text>
             </View>
 
+            <ProgressBar progress={event.capacity > 0 ? Math.min(1, event.attendeeCount / event.capacity) : 0}
+              color={colors.accent} style={{ marginTop: Gap.md, height: 6, borderRadius: Radius.full }} />
             <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
               Attendees ({attendeeList.length})
             </Text>
           </View>
         }
         ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.outlineVariant }]} />
+          <View style={{ height: Gap.sm }} />
         )}
         renderItem={({ item }) => (
-          <View style={styles.row}>
+          <View style={[styles.row, { backgroundColor: colors.card, borderRadius: Radius.md, paddingHorizontal: Gap.md }]}>
             <View style={[styles.avatar, { backgroundColor: colors.accentSubtle }]}>
               <Text style={[styles.avatarText, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
                 {(item.name.trim()[0] ?? '?').toUpperCase()}
@@ -220,31 +224,8 @@ export default function ManageEventScreen() {
             {!!cancelError && (
               <Text style={[styles.error, { color: colors.error, fontFamily: Fonts.body }]}>{cancelError}</Text>
             )}
-            <Pressable
-              onPress={handleCancel}
-              disabled={!canCancel || cancel.isPending}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.cancelBtn,
-                {
-                  borderColor: colors.error,
-                  backgroundColor: colors.card,
-                  opacity: !canCancel || cancel.isPending ? 0.4 : 1,
-                },
-                pressed && styles.iosBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel event"
-              accessibilityState={{ disabled: !canCancel || cancel.isPending, busy: cancel.isPending }}
-            >
-              {cancel.isPending ? (
-                <ActivityIndicator color={colors.error} />
-              ) : (
-                <Text style={[styles.cancelText, { color: colors.error, fontFamily: Fonts.bodySemiBold }]}>
-                  {cancelled ? 'Event cancelled' : started ? 'Event already started' : 'Cancel event'}
-                </Text>
-              )}
-            </Pressable>
+            <Button label={cancelled ? 'Event cancelled' : started ? 'Event already started' : 'Cancel event'}
+              variant="danger" onPress={handleCancel} disabled={!canCancel} busy={cancel.isPending} icon="close-circle-outline" />
           </View>
         }
       />
@@ -283,7 +264,7 @@ const styles = StyleSheet.create({
   },
   pad: { padding: Gap.page, width: '100%', maxWidth: 640, alignSelf: 'center' },
   grow: { flexGrow: 1 },
-  eventTitle: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
+  eventTitle: { fontSize: 28, lineHeight: 36, fontWeight: '600' },
   sub: { fontSize: 14, lineHeight: 20, marginTop: Gap.xs },
   countPill: {
     alignSelf: 'flex-start',
@@ -301,7 +282,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
-  separator: { height: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, paddingVertical: Gap.md },
   avatar: {
     width: 36,
@@ -314,18 +294,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 14, lineHeight: 20 },
   joined: { fontSize: 12, lineHeight: 16 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
-  cancelBtn: {
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.control,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  cancelText: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  iosBtnPressed: {
-    transform: [{ scale: 0.98 }],
-    opacity: 0.9,
-  },
 });

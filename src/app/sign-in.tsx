@@ -1,10 +1,10 @@
-import { FormInput as TextInput } from '@/components/FormInput';
-/** Google-first sign-in with an email OTP fallback. */
+/** Google-first sign-in with an email OTP fallback. Instagram-style minimal layout. */
 
+import { Button } from '@/components/Button';
+import { FormInput as TextInput } from '@/components/FormInput';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,7 +23,6 @@ import {
   Fonts,
   Gap,
   Radius,
-  Shadow,
   useTheme,
 } from '@/lib/theme';
 
@@ -39,6 +38,7 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [otp, setOtp] = useState('');
+  const [showEmailForm, setShowEmailForm] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -112,7 +112,6 @@ export default function SignInScreen() {
       await verifyEmailCode(normalisedEmail, normalisedCode);
       verifiedRef.current = true;
       setOtp('');
-      // Stack.Protected responds to AuthProvider's session listener.
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -147,7 +146,7 @@ export default function SignInScreen() {
     setGoogleMessage(null);
     try {
       const result = await signInWithGoogle();
-      if (result === 'cancelled') setGoogleMessage('Google sign-in cancelled. Try again or continue with email.');
+      if (result === 'cancelled') setGoogleMessage('Sign-in cancelled. Try again.');
     } catch (err) {
       setGoogleMessage(friendlyError(err));
     } finally {
@@ -168,87 +167,101 @@ export default function SignInScreen() {
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <View style={styles.content}>
-          <View style={styles.brandRow}>
-            <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
-              <Ionicons name="people-outline" size={20} color={colors.onAccent} />
+          {/* ── Brand ── */}
+          <View style={styles.brandBlock}>
+            <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
+              <Ionicons name="people" size={28} color={colors.onAccent} />
             </View>
-            <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>spot</Text>
-            <View style={[styles.locationPill, { borderColor: colors.outlineVariant }]}>
-              <Ionicons name="location-outline" size={12} color={colors.onSurfaceVariant} />
-              <Text style={[styles.locationText, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodyMedium }]}>DELHI NCR</Text>
-            </View>
-          </View>
-
-          <View style={styles.brandHero}>
-            <Text style={[styles.eyebrow, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>GOOD COMPANY. CLOSE BY.</Text>
-            <Text style={[styles.heroTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-              {step === 'email' ? 'Less scrolling.\nMore showing up.' : 'Your people.\nOne step closer.'}
+            <Text style={[styles.wordmark, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+              spot
             </Text>
             <Text style={[styles.tagline, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              Find your next book circle, game night, or great conversation. Meet in real life.
+              Meet people near you, in real life.
             </Text>
-            <View style={styles.interests}>
-              {([{ icon: 'book-outline', label: 'Book circles' }, { icon: 'chatbubbles-outline', label: 'Conversations' }, { icon: 'dice-outline', label: 'Games' }] as const).map((item) => (
-                <View key={item.label} style={[styles.interest, { backgroundColor: colors.accentSubtle }]}>
-                  <Ionicons name={item.icon} size={14} color={colors.accent} />
-                  <Text style={[styles.interestText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>{item.label}</Text>
+          </View>
+
+          {/* ── Auth area ── */}
+          <View style={styles.authBlock}>
+            {step === 'otp' ? (
+              <OtpStep
+                email={normalisedEmail}
+                otp={otp}
+                onOtpChange={(t) => { setOtp(t); setError(null); }}
+                loading={loading}
+                error={error}
+                cooldown={cooldown}
+                onVerify={handleVerify}
+                onResend={handleResend}
+                onBack={() => { setStep('email'); setOtp(''); setError(null); verifiedRef.current = false; setShowEmailForm(false); }}
+                colors={colors}
+              />
+            ) : (
+              <>
+                {/* Google CTA */}
+                <Button
+                  label="Continue with Google"
+                  icon="logo-google"
+                  onPress={handleGoogle}
+                  busy={googleLoading}
+                  disabled={loading}
+                />
+                {!!googleMessage && (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[styles.hint, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}
+                  >
+                    {googleMessage}
+                  </Text>
+                )}
+
+                {/* Divider */}
+                <View style={styles.dividerRow}>
+                  <View style={[styles.dividerLine, { backgroundColor: colors.outlineVariant }]} />
+                  <Text style={[styles.dividerLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+                    or
+                  </Text>
+                  <View style={[styles.dividerLine, { backgroundColor: colors.outlineVariant }]} />
                 </View>
-              ))}
-            </View>
+
+                {/* Email toggle / form */}
+                {showEmailForm ? (
+                  <EmailStep
+                    email={email}
+                    onEmailChange={(t) => { setEmail(t); setError(null); }}
+                    loading={loading || googleLoading}
+                    error={error}
+                    onSend={handleSendCode}
+                    colors={colors}
+                  />
+                ) : (
+                  <Pressable
+                    onPress={() => setShowEmailForm(true)}
+                    style={({ pressed }) => [
+                      styles.emailToggle,
+                      { borderColor: colors.outlineVariant, opacity: pressed ? 0.7 : 1 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with email"
+                  >
+                    <Ionicons name="mail-outline" size={18} color={colors.onSurfaceVariant} />
+                    <Text style={[styles.emailToggleText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
+                      Continue with email
+                    </Text>
+                  </Pressable>
+                )}
+              </>
+            )}
           </View>
 
-          <View style={[styles.authCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-          {step === 'email' && <>
-            <Text style={[styles.heading, { color: colors.onSurface, fontFamily: Fonts.display }]}>Find your people.</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>Sign in or join Spot. Your next plan starts here.</Text>
-            <Pressable onPress={handleGoogle} disabled={loading || googleLoading}
-              android_ripple={{ color: colors.ripple }}
-              accessibilityRole="button" accessibilityLabel="Continue with Google"
-              accessibilityState={{ disabled: loading || googleLoading, busy: googleLoading }}
-              style={({ pressed }) => [styles.button, styles.googleButton, { backgroundColor: colors.accent, opacity: loading || googleLoading ? 0.5 : pressed ? 0.85 : 1 }, pressed && styles.iosBtnPressed]}>
-              {googleLoading ? <ActivityIndicator color={colors.onAccent} /> : <>
-                <Ionicons name="logo-google" size={19} color={colors.onAccent} />
-                <Text style={[styles.buttonText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>Continue with Google</Text>
-              </>}
-            </Pressable>
-            {!!googleMessage && <Text accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>{googleMessage}</Text>}
-            <View style={styles.dividerRow}>
-              <View style={[styles.dividerLine, { backgroundColor: colors.outlineVariant }]} />
-              <Text style={[styles.divider, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>or continue with email</Text>
-              <View style={[styles.dividerLine, { backgroundColor: colors.outlineVariant }]} />
-            </View>
-          </>}
-
-          {step === 'email' ? (
-            <EmailStep
-              email={email}
-              onEmailChange={(t) => { setEmail(t); setError(null); }}
-              loading={loading || googleLoading}
-              error={error}
-              onSend={handleSendCode}
-              colors={colors}
-            />
-          ) : (
-            <OtpStep
-              email={normalisedEmail}
-              otp={otp}
-              onOtpChange={(t) => { setOtp(t); setError(null); }}
-              loading={loading || googleLoading}
-              error={error}
-              cooldown={cooldown}
-              onVerify={handleVerify}
-              onResend={handleResend}
-              onBack={() => { setStep('email'); setOtp(''); setError(null); verifiedRef.current = false; }}
-              colors={colors}
-            />
-          )}
-          </View>
+          {/* ── Footer ── */}
           <View style={styles.footer}>
-            <Ionicons name="heart-outline" size={14} color={colors.accent} />
-            <Text style={[styles.footerText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>Good plans start with good company.</Text>
-          </View>
+            <Text style={[styles.footerText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+              By continuing you agree to our{' '}
+              <Text style={{ color: colors.accent }}>Terms</Text> &amp;{' '}
+              <Text style={{ color: colors.accent }}>Privacy Policy</Text>.
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -256,7 +269,7 @@ export default function SignInScreen() {
   );
 }
 
-// ─── Step 1: EmailStep ────────────────────────────────────────────────────────
+// ─── EmailStep ────────────────────────────────────────────────────────────────
 
 interface EmailStepProps {
   email: string;
@@ -270,21 +283,8 @@ interface EmailStepProps {
 function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: EmailStepProps) {
   return (
     <View style={styles.form}>
-      <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-        Email address
-      </Text>
-      <View style={{ height: Gap.xs }} />
       <TextInput
-        style={[
-          styles.input,
-          {
-            backgroundColor: colors.card,
-            borderColor: error ? colors.error : colors.outlineVariant,
-            color: colors.onSurface,
-            fontFamily: Fonts.body,
-          },
-        ]}
-        placeholder="you@example.com"
+        placeholder="Email address"
         placeholderTextColor={colors.onSurfaceVariant}
         value={email}
         invalid={!!error}
@@ -297,42 +297,31 @@ function EmailStep({ email, onEmailChange, loading, error, onSend, colors }: Ema
         onSubmitEditing={onSend}
         editable={!loading}
         accessibilityLabel="Email address"
+        style={[
+          styles.input,
+          {
+            borderColor: error ? colors.error : colors.outlineVariant,
+            color: colors.onSurface,
+            fontFamily: Fonts.body,
+            backgroundColor: colors.card,
+          },
+        ]}
       />
-
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
           {error}
         </Text>
       )}
-
       <View style={{ height: Gap.md }} />
-
-      <Pressable
-        onPress={onSend}
-        disabled={loading}
-        android_ripple={{ color: colors.ripple, borderless: false }}
-        style={({ pressed }) => [
-          styles.secondaryButton,
-          { backgroundColor: colors.card, borderColor: colors.outlineVariant, opacity: loading ? 0.7 : 1 },
-          pressed && styles.iosBtnPressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Send code"
-      >
-        {loading ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <Text style={[styles.buttonText, { color: colors.onSurface, fontFamily: Fonts.bodySemiBold }]}>
-            Send code
-          </Text>
-        )}
-      </Pressable>
-      <Text style={[styles.emailHint, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>A one-time code. No password to remember.</Text>
+      <Button label="Send code" onPress={onSend} busy={loading} icon="arrow-forward-outline" />
+      <Text style={[styles.hint, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+        We'll send a one-time code — no password needed.
+      </Text>
     </View>
   );
 }
 
-// ─── Step 2: OtpStep ──────────────────────────────────────────────────────────
+// ─── OtpStep ──────────────────────────────────────────────────────────────────
 
 interface OtpStepProps {
   email: string;
@@ -353,34 +342,35 @@ function OtpStep({
 }: OtpStepProps) {
   return (
     <View style={styles.form}>
-      <View style={[styles.mailBadge, { backgroundColor: colors.accentSubtle }]}>
-        <Ionicons name="mail-open-outline" size={25} color={colors.accent} />
+      {/* Back */}
+      <Pressable
+        onPress={onBack}
+        style={({ pressed }) => [styles.backRow, { opacity: pressed ? 0.6 : 1 }]}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+      >
+        <Ionicons name="arrow-back-outline" size={18} color={colors.onSurfaceVariant} />
+        <Text style={[styles.backText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+          Back
+        </Text>
+      </Pressable>
+
+      {/* Icon + heading */}
+      <View style={[styles.otpIcon, { backgroundColor: colors.accentSubtle }]}>
+        <Ionicons name="mail-open-outline" size={28} color={colors.accent} />
       </View>
-      <Text style={[styles.heading, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-        Check your inbox
+      <Text style={[styles.otpHeading, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+        Check your email
       </Text>
-      <Text style={[styles.body, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-        We sent a code to{' '}
+      <Text style={[styles.otpSub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+        Code sent to{' '}
         <Text style={{ color: colors.onSurface, fontFamily: Fonts.bodyMedium }}>{email}</Text>
       </Text>
 
-      <View style={{ height: Gap.md }} />
+      <View style={{ height: Gap.lg }} />
 
-      <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-        One-time code
-      </Text>
-      <View style={{ height: Gap.xs }} />
+      {/* Code input */}
       <TextInput
-        style={[
-          styles.input, styles.codeInput,
-          {
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.error : colors.outlineVariant,
-            color: colors.onSurface,
-            fontFamily: Fonts.bodySemiBold,
-            letterSpacing: 4,
-          },
-        ]}
         placeholder="Enter code"
         placeholderTextColor={colors.onSurfaceVariant}
         value={otp}
@@ -392,6 +382,15 @@ function OtpStep({
         onSubmitEditing={onVerify}
         editable={!loading}
         accessibilityLabel="One-time code"
+        style={[
+          styles.input, styles.codeInput,
+          {
+            borderColor: error ? colors.error : colors.outlineVariant,
+            color: colors.onSurface,
+            fontFamily: Fonts.bodySemiBold,
+            backgroundColor: colors.card,
+          },
+        ]}
       />
 
       {!!error && (
@@ -402,62 +401,18 @@ function OtpStep({
 
       <View style={{ height: Gap.md }} />
 
-      <Pressable
-        onPress={onVerify}
-        disabled={loading}
-        android_ripple={{ color: colors.ripple, borderless: false }}
-        style={({ pressed }) => [
-          styles.button,
-          Shadow.button,
-          { backgroundColor: colors.accent, opacity: loading ? 0.7 : 1 },
-          pressed && styles.iosBtnPressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Verify code"
-      >
-        {loading ? (
-          <ActivityIndicator color={colors.onAccent} />
-        ) : (
-          <Text style={[styles.buttonText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-            Verify & continue
-          </Text>
-        )}
-      </Pressable>
+      <Button label="Verify & continue" onPress={onVerify} busy={loading} icon="arrow-forward-outline" />
 
       <View style={{ height: Gap.md }} />
 
       <Pressable
         onPress={onResend}
         disabled={cooldown > 0 || loading}
-        android_ripple={{ color: colors.ripple, borderless: false }}
-        style={({ pressed }) => [
-          styles.secondaryButton,
-          {
-            borderColor: colors.cardBorder,
-            backgroundColor: colors.card,
-            opacity: cooldown > 0 || loading ? 0.5 : 1,
-          },
-          pressed && styles.iosBtnPressed,
-        ]}
+        style={({ pressed }) => ({ opacity: (cooldown > 0 || loading) ? 0.45 : pressed ? 0.7 : 1, alignSelf: 'center' })}
         accessibilityRole="button"
-        accessibilityLabel={cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
       >
-        <Text style={[styles.secondaryButtonText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
+        <Text style={[styles.resendText, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}>
           {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-        </Text>
-      </Pressable>
-
-      <View style={{ height: Gap.md }} />
-
-      <Pressable
-        onPress={onBack}
-        disabled={loading}
-        style={({ pressed }) => [styles.linkButton, { opacity: loading ? 0.4 : pressed ? 0.6 : 1 }]}
-        accessibilityRole="button"
-        accessibilityLabel="Use a different email"
-      >
-        <Text style={[styles.linkText, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}>
-          Use a different email
         </Text>
       </Pressable>
     </View>
@@ -469,43 +424,124 @@ function OtpStep({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   kav: { flex: 1 },
-  scroll: { flexGrow: 1, paddingHorizontal: Gap.lg, paddingVertical: Gap.md, justifyContent: 'center' },
-  content: { width: '100%', maxWidth: 480, alignSelf: 'center' },
-  brandRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
-  brandMark: { width: 36, height: 36, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  wordmark: { fontSize: 28, lineHeight: 36 },
-  locationPill: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Gap.sm, paddingVertical: Gap.xs, marginLeft: 'auto' },
-  locationText: { fontSize: 12, letterSpacing: 1 },
-  brandHero: { paddingTop: Gap.md, paddingBottom: Gap.md },
-  eyebrow: { fontSize: 10, letterSpacing: 1.5, marginBottom: Gap.sm },
-  heroTitle: { fontSize: 32, lineHeight: 34, letterSpacing: -1 },
-  tagline: { fontSize: 14, lineHeight: 22, marginTop: Gap.md, maxWidth: 340 },
-  interests: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.xs, marginTop: Gap.md },
-  interest: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs, paddingVertical: Gap.sm, paddingHorizontal: Gap.sm, borderRadius: Radius.full },
-  interestText: { fontSize: 12 },
-  authCard: { padding: Gap.md, borderRadius: Radius.lg, borderWidth: 1 },
-  heading: { fontSize: 23, lineHeight: 32, marginBottom: Gap.xs },
-  cardSubtitle: { fontSize: 13, lineHeight: 20, marginBottom: Gap.lg },
-  googleButton: { flexDirection: 'row', gap: Gap.sm, paddingHorizontal: Gap.md },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Gap.sm, marginVertical: Gap.md },
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: Gap.xl,
+    justifyContent: 'center',
+    paddingVertical: Gap.xl,
+  },
+
+  // Brand block
+  brandBlock: {
+    alignItems: 'center',
+    marginBottom: Gap.xl + Gap.lg,
+  },
+  logoCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Gap.md,
+  },
+  wordmark: {
+    fontSize: 42,
+    lineHeight: 48,
+    letterSpacing: -1.5,
+    marginBottom: Gap.sm,
+  },
+  tagline: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+
+  // Auth block
+  authBlock: {
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
+  },
+
+  // Divider
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.sm,
+    marginVertical: Gap.md,
+  },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  divider: { fontSize: 11 },
+  dividerLabel: { fontSize: 13 },
+
+  // Email toggle button (collapsed state)
+  emailToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Gap.sm,
+    paddingVertical: Gap.control,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    minHeight: ButtonHeight,
+  },
+  emailToggleText: { fontSize: 15 },
+
+  // Form
   form: { width: '100%' },
-  body: { fontSize: 14, lineHeight: 22 },
-  label: { fontSize: 14, lineHeight: 18 },
-  input: { minHeight: ButtonHeight,
-    paddingVertical: Gap.control, borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Gap.md, fontSize: 14 },
-  codeInput: { minHeight: ButtonHeight + Gap.md, textAlign: 'center', fontSize: 20 },
-  mailBadge: { width: 52, height: 52, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: Gap.md },
-  errorText: { fontSize: 13, lineHeight: 18, marginTop: Gap.sm },
-  button: { minHeight: ButtonHeight, paddingVertical: Gap.sm, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  buttonText: { fontSize: 14, lineHeight: 22, flexShrink: 1, textAlign: 'center' },
-  secondaryButton: { minHeight: ButtonHeight, paddingVertical: Gap.sm, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  secondaryButtonText: { fontSize: 14, lineHeight: 22 },
-  emailHint: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.sm },
-  linkButton: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingVertical: Gap.sm },
-  linkText: { fontSize: 13, lineHeight: 20 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Gap.xs, marginTop: Gap.lg, flexWrap: 'wrap' },
-  footerText: { fontSize: 12, lineHeight: 18 },
-  iosBtnPressed: { transform: [{ scale: 0.98 }], opacity: 0.9 },
+  input: {
+    minHeight: ButtonHeight,
+    paddingVertical: Gap.control,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    paddingHorizontal: Gap.md,
+    fontSize: 15,
+  },
+  codeInput: {
+    textAlign: 'center',
+    fontSize: 22,
+    letterSpacing: 6,
+    minHeight: ButtonHeight + Gap.md,
+  },
+  errorText: { fontSize: 13, lineHeight: 18, marginTop: Gap.xs },
+  hint: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.sm },
+
+  // OTP screen
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.xs,
+    marginBottom: Gap.lg,
+    alignSelf: 'flex-start',
+  },
+  backText: { fontSize: 14 },
+  otpIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Gap.md,
+    alignSelf: 'center',
+  },
+  otpHeading: {
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+    textAlign: 'center',
+    marginBottom: Gap.xs,
+  },
+  otpSub: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  resendText: { fontSize: 14 },
+
+  // Footer
+  footer: {
+    marginTop: Gap.xl,
+    paddingHorizontal: Gap.md,
+    alignItems: 'center',
+  },
+  footerText: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
 });

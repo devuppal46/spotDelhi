@@ -19,7 +19,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useHostingEvents, useJoinedEvents } from '@/hooks/useEvents';
 import { friendlyError } from '@/lib/format';
-import { Fonts, Gap, useTheme } from '@/lib/theme';
+import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 type Segment = 'hosting' | 'joined';
@@ -69,6 +69,13 @@ export default function MyEventsScreen() {
   const ListHeader = (
     <View style={styles.topControls}>
       <ScreenHeading title="My events" subtitle="Your upcoming plans and past gatherings." />
+      {!query.isPending && !query.isError && <View style={[styles.summary, { backgroundColor: colors.skeletonHighlight }]}>
+        <Text style={[styles.summaryNumber, { color: colors.accent }]}>{upcomingEvents.length}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.summaryTitle, { color: colors.onSurface }]}>{segment === 'hosting' ? 'Upcoming gatherings you host' : 'Plans to look forward to'}</Text>
+          <Text style={[styles.summaryText, { color: colors.onSurfaceVariant }]}>{segment === 'hosting' ? 'Good company starts with you.' : 'Your next connection is waiting.'}</Text>
+        </View>
+      </View>}
       <SegmentedControl value={segment} onChange={setSegment} options={[
         { value: 'hosting', label: 'Hosting', icon: 'people-outline' },
         { value: 'joined', label: 'Joined', icon: 'ticket-outline' },
@@ -159,6 +166,10 @@ export default function MyEventsScreen() {
 }
 
 const styles = StyleSheet.create({
+  summary: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.lg, borderRadius: Radius.lg, marginBottom: Gap.lg },
+  summaryNumber: { fontFamily: Fonts.display, fontSize: 40, lineHeight: 48 },
+  summaryTitle: { fontFamily: Fonts.bodySemiBold, fontSize: 15, lineHeight: 22 },
+  summaryText: { fontFamily: Fonts.body, fontSize: 13, lineHeight: 20, marginTop: Gap.xs },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,

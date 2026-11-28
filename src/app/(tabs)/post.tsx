@@ -1,3 +1,4 @@
+import { Chip } from 'react-native-paper';
 import { ScreenHeading } from '@/components/ScreenHeading';
 import { Button } from '@/components/Button';
 import { FormInput as TextInput } from '@/components/FormInput';
@@ -25,7 +26,7 @@ import { useCreateEvent } from '@/hooks/useEvents';
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, FilterChip, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 import { SafetyTipsCard, checkShowSafetyTips, acknowledgeSafetyTips } from '@/components/SafetyTipsCard';
 
@@ -219,7 +220,7 @@ export default function PostScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {/* ── Non-sticky Header (scrolls with form) ── */}
           <ScreenHeading title="Post an event" subtitle="Turn a shared interest into a plan." />
-          <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>The idea</Text>
+          <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>The idea</Text>
           {/* ── Title ── */}
           <FieldLabel colors={colors} label="Title" counter={`${form.title.length}/${TITLE_MAX}`} />
           <TextInput
@@ -263,41 +264,19 @@ export default function PostScreen() {
               const selected = form.category === cat;
               const meta = CATEGORY_META[cat];
               return (
-                <Pressable
-                  key={cat}
-                  onPress={() => update('category', cat)}
-                  disabled={busy}
-                  android_ripple={{ color: colors.ripple, borderless: false }}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    {
-                      backgroundColor: selected ? colors.accent : colors.card,
-                      borderColor: selected ? colors.accent : errors.category ? colors.error : colors.cardBorder,
-                    },
-                    pressed && styles.iosChipPressed,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected, disabled: busy }}
-                >
-                  <Ionicons name={meta.icon} size={FilterChip.iconSize} color={selected ? colors.onAccent : colors.onSurfaceVariant} />
-                  <Text
-                    style={[
-                      styles.chipLabel,
-                      {
-                        color: selected ? colors.onAccent : colors.onSurface,
-                        fontFamily: selected ? Fonts.bodySemiBold : Fonts.bodyMedium,
-                      },
-                    ]}
-                  >
-                    {meta.label}
-                  </Text>
-                </Pressable>
+                <Chip key={cat} selected={selected} disabled={busy} mode="outlined"
+                  onPress={() => update('category', cat)} accessibilityState={{ selected, disabled: busy }}
+                  icon={({ size, color }) => <Ionicons name={meta.icon} size={size} color={color} />}
+                  style={{ minHeight: 48, justifyContent: 'center', backgroundColor: selected ? colors.skeletonHighlight : colors.card,
+                    borderColor: errors.category ? colors.error : colors.outlineVariant }}
+                  textStyle={{ fontFamily: Fonts.bodyMedium }}>{meta.label}</Chip>
               );
             })}
           </View>
           <FieldError colors={colors} message={errors.category} />
 
-          <Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>Make a plan</Text>
+          </View>
+          <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>Make a plan</Text>
           {/* ── Date & time ── */}
           <FieldLabel colors={colors} label="Date & time (IST)" />
           <RowButton
@@ -362,6 +341,7 @@ export default function PostScreen() {
           />
           <FieldError colors={colors} message={errors.location} />
 
+          </View>
           {/* ── Submit button with checkmark icon ── */}
           <View style={{ height: Gap.lg }} />
           {!!submitError && (
@@ -486,7 +466,8 @@ function StepButton({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 20, lineHeight: 30, marginTop: Gap.md },
+  formSection: { padding: Gap.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, marginBottom: Gap.md },
+  sectionTitle: { fontSize: 22, lineHeight: 30, marginBottom: Gap.sm },
   publishHint: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.control },
   safe: { flex: 1 },
   flex: { flex: 1 },
@@ -529,23 +510,6 @@ const styles = StyleSheet.create({
   },
   fieldError: { fontSize: 13, lineHeight: 18, marginTop: Gap.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.sm },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Gap.xs,
-    minHeight: FilterChip.minHeight,
-    paddingVertical: FilterChip.paddingVertical,
-    paddingHorizontal: FilterChip.paddingHorizontal,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  iosChipPressed: {
-    transform: [{ scale: 0.96 }],
-    opacity: 0.9,
-  },
-  chipEmoji: { fontSize: 15, lineHeight: 20 },
-  chipLabel: { fontSize: FilterChip.fontSize, lineHeight: FilterChip.lineHeight },
   rowBtn: {
     flexDirection: 'row',
     alignItems: 'center',

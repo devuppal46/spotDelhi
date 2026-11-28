@@ -1,4 +1,5 @@
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { Button } from '@/components/Button';
+import { Chip, ProgressBar, RadioButton } from 'react-native-paper';
 import { FormInput as TextInput } from '@/components/FormInput';
 /** Event details, sharing, join/leave, host tools and reporting. */
 
@@ -7,9 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
-  ActivityIndicator,
   Alert,
-  Animated,
   Modal,
   KeyboardAvoidingView,
   Platform,
@@ -31,7 +30,7 @@ import { CATEGORY_META } from '@/lib/categories';
 import { friendlyError, formatWhenLong, formatDistance } from '@/lib/format';
 import { eventShareLinks } from '@/lib/links';
 import { showToast } from '@/lib/toast';
-import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import type { ReportReason } from '@/lib/api';
 import type { EventView } from '@/types/event';
 
@@ -85,7 +84,7 @@ export default function EventDetailScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <View style={styles.detailPage}>
         <View style={styles.topBar}>
           <BackButton colors={colors} onPress={goBack} />
           <Pressable accessibilityRole="button" accessibilityLabel="Share event"
@@ -110,7 +109,7 @@ export default function EventDetailScreen() {
           colors={colors}
           onManage={() => router.push({ pathname: '/event/[id]/manage', params: { id: event.id } })}
         />
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -299,7 +298,7 @@ function ReportModal({
       visible
       transparent
       animationType="fade"
-      onRequestClose={onCancel}
+      onRequestClose={() => { if (!submitting) onCancel(); }}
     >
       <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.reportOverlay, { backgroundColor: colors.overlay }]}>
@@ -311,42 +310,14 @@ function ReportModal({
             Why are you reporting this event?
           </Text>
 
-          {REPORT_REASONS.map((r) => (
-            <Pressable
-              key={r.value}
-              onPress={() => onSelectReason(r.value)}
-              style={({ pressed }) => [
-                styles.reasonRow,
-                {
-                  borderColor:
-                    selectedReason === r.value ? colors.accent : colors.outlineVariant,
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selectedReason === r.value }}
-            >
-              <View
-                style={[
-                  styles.radio,
-                  {
-                    borderColor:
-                      selectedReason === r.value ? colors.accent : colors.outlineVariant,
-                  },
-                ]}
-              >
-                {selectedReason === r.value && (
-                  <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
-                )}
-              </View>
-              <Text style={[styles.reasonLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-                {r.label}
-              </Text>
-            </Pressable>
-          ))}
+          <RadioButton.Group value={selectedReason ?? ''} onValueChange={value => onSelectReason(value as ReportReason)}>
+            {REPORT_REASONS.map(reason => <RadioButton.Item key={reason.value} value={reason.value}
+              label={reason.label} disabled={submitting} labelStyle={{ fontFamily: Fonts.body, textAlign: 'left' }} />)}
+          </RadioButton.Group>
 
           <TextInput
             value={details}
+            editable={!submitting}
             onChangeText={onChangeDetails}
             accessibilityLabel="Additional report details"
             placeholder="Additional details (optional)"
@@ -366,38 +337,8 @@ function ReportModal({
           )}
 
           <View style={styles.reportActions}>
-            <Pressable
-              onPress={onCancel}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: submitting }}
-              disabled={submitting}
-              style={({ pressed }) => [
-                styles.reportCancelBtn,
-                { borderColor: colors.outlineVariant, opacity: pressed ? 0.6 : 1 },
-              ]}
-            >
-              <Text style={[styles.reportCancelText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-                Cancel
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={onSubmit}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: submitting, busy: submitting }}
-              disabled={submitting}
-              style={({ pressed }) => [
-                styles.reportSubmitBtn,
-                { backgroundColor: colors.accent, opacity: submitting || pressed ? 0.7 : 1 },
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={colors.onAccent} />
-              ) : (
-                <Text style={[styles.reportSubmitText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-                  Submit
-                </Text>
-              )}
-            </Pressable>
+            <Button label="Cancel" variant="secondary" onPress={onCancel} disabled={submitting} style={{ flex: 1 }} />
+            <Button label="Send report" onPress={onSubmit} busy={submitting} style={{ flex: 1 }} />
           </View>
         </View>
       </ScrollView>
@@ -497,14 +438,12 @@ function EventDetail({
   }
 
   return (
-    <View style={styles.content}>
+    <View style={styles.detailBody}>
+      <ScrollView contentContainerStyle={styles.content}>
       {/* ── Category chip ── */}
-      <View style={[styles.categoryChip, { backgroundColor: colors.accentSubtle }]}>
-        <Ionicons name={meta.icon} size={16} color={colors.accent} />
-        <Text style={[styles.chipLabel, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
-          {meta.label}
-        </Text>
-      </View>
+      <Chip style={{ alignSelf: 'flex-start', backgroundColor: colors.skeletonHighlight }}
+        textStyle={{ fontFamily: Fonts.bodySemiBold, color: colors.accent }}
+        icon={({ size, color }) => <Ionicons name={meta.icon} size={size} color={color} />}>{meta.label}</Chip>
 
       <View style={{ height: Gap.md }} />
 
@@ -566,6 +505,8 @@ function EventDetail({
         </Text>
       </View>
 
+      <ProgressBar progress={event.capacity > 0 ? Math.min(1, event.attendeeCount / event.capacity) : 0}
+        color={colors.accent} style={{ marginTop: Gap.md, borderRadius: Radius.full, height: 5 }} />
       </View>
       {/* ── Description ── */}
       {!!event.description && (
@@ -582,6 +523,11 @@ function EventDetail({
 
       <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
 
+      </ScrollView>
+      <View style={[styles.actionDock, { backgroundColor: colors.card, borderTopColor: colors.cardBorder }]}>
+      <Text style={[styles.dockLabel, { color: colors.onSurfaceVariant }]}>
+        {cancelled ? 'This gathering has been cancelled' : event.joinedByMe ? "You're on the guest list" : event.hostedByMe ? 'Your gathering, your community' : 'Make room for a new connection'}
+      </Text>
       {/* ── Action error ── */}
       {!!actionError && (
         <Text style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
@@ -590,32 +536,9 @@ function EventDetail({
       )}
 
       {/* ── Tactile Animated Action button ── */}
-      <ActionButton
-        state={btnState}
-        busy={busy}
-        colors={colors}
-        onJoin={handleJoin}
-        onLeave={handleLeave}
-      />
-
-      {/* ── Manage button (host only) ── */}
-      {event.hostedByMe && (
-        <Pressable
-          onPress={onManage}
-          android_ripple={{ color: colors.ripple, borderless: false }}
-          style={({ pressed }) => [
-            styles.manageBtn,
-            { borderColor: colors.accent },
-            pressed && styles.iosCirclePressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Manage event"
-        >
-          <Text style={[styles.manageBtnText, { color: colors.accent, fontFamily: Fonts.bodySemiBold }]}>
-            Manage
-          </Text>
-        </Pressable>
-      )}
+      {event.hostedByMe ? <Button label="Manage event" onPress={onManage} icon="people-outline" /> :
+        <ActionButton state={btnState} busy={busy} colors={colors} onJoin={handleJoin} onLeave={handleLeave} />}
+      </View>
 
       {/* ── Safety tips ── */}
       <SafetyTipsCard visible={safetyVisible} onDismiss={handleSafetyDismiss} onCancel={() => {
@@ -638,7 +561,7 @@ interface ActionButtonProps {
   onLeave: () => void;
 }
 
-function ActionButton({ state, busy, colors, onJoin, onLeave }: ActionButtonProps) {
+function ActionButton({ state, busy, onJoin, onLeave }: ActionButtonProps) {
   const labelMap = {
     join: 'Join event',
     leave: 'Leave event',
@@ -649,74 +572,19 @@ function ActionButton({ state, busy, colors, onJoin, onLeave }: ActionButtonProp
   };
 
   const isActive = state === 'join' || state === 'leave';
-  const isDestructive = state === 'leave';
-
-  const bg = isDestructive
-    ? colors.card
-    : isActive
-    ? colors.accent
-    : colors.outlineVariant;
-  const fg = isDestructive ? colors.error : isActive ? colors.onAccent : colors.onSurfaceVariant;
-
-  const reducedMotion = useReducedMotion();
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-
-  const handlePressIn = () => {
-    if (!isActive || busy || reducedMotion) return;
-    Animated.spring(scaleAnim, {
-      toValue: 0.97,
-      useNativeDriver: true,
-      speed: 20,
-      bounciness: 0,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    if (reducedMotion) { scaleAnim.setValue(1); return; }
-    Animated.spring(scaleAnim, {
-      toValue: 1.0,
-      useNativeDriver: true,
-      speed: 16,
-      bounciness: 4,
-    }).start();
-  };
-
-  return (
-    <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-      <Pressable
-        onPress={state === 'join' ? onJoin : state === 'leave' ? onLeave : undefined}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        disabled={!isActive || busy}
-        android_ripple={{ color: colors.ripple, borderless: false }}
-        style={({ pressed }) => [
-          styles.actionBtn,
-          {
-            backgroundColor: bg,
-            borderColor: isDestructive ? colors.error : bg,
-            borderWidth: 1,
-            opacity: !isActive || busy ? 0.6 : pressed ? 0.9 : 1,
-          },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={labelMap[state]}
-        accessibilityState={{ disabled: !isActive || busy, busy }}
-      >
-        {busy ? (
-          <ActivityIndicator color={fg} />
-        ) : (
-          <Text style={[styles.actionBtnText, { color: fg, fontFamily: Fonts.bodySemiBold }]}>
-            {labelMap[state]}
-          </Text>
-        )}
-      </Pressable>
-    </Animated.View>
-  );
+  return <Button label={labelMap[state]} busy={busy} disabled={!isActive}
+    variant={state === 'leave' ? 'danger' : 'primary'}
+    onPress={state === 'join' ? onJoin : state === 'leave' ? onLeave : undefined}
+    icon={state === 'join' ? 'add-outline' : undefined} />;
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  detailPage: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  detailBody: { flex: 1 },
+  actionDock: { paddingHorizontal: Gap.page, paddingVertical: Gap.control, borderTopWidth: StyleSheet.hairlineWidth },
+  dockLabel: { fontFamily: Fonts.bodyMedium, fontSize: 13, lineHeight: 20, marginBottom: Gap.sm, textAlign: 'center' },
   infoPanel: { padding: Gap.page, borderRadius: Radius.lg, borderWidth: 1, gap: Gap.xs },
   aboutTitle: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 30, marginBottom: Gap.sm },
   safe: {
@@ -746,37 +614,14 @@ const styles = StyleSheet.create({
   skeletonWrap: {
     padding: Gap.md,
   },
-  scroll: {
-    paddingBottom: Gap.xl,
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-  },
   content: {
-    paddingHorizontal: Gap.md,
-    paddingTop: Gap.xs,
+    paddingHorizontal: Gap.page,
+    paddingTop: Gap.md,
     paddingBottom: Gap.lg,
   },
-  categoryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Gap.xs,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: Radius.full,
-  },
-  chipEmoji: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  chipLabel: {
-    fontSize: 13,
-    lineHeight: 17,
-  },
   title: {
-    fontSize: 28,
-    lineHeight: 36,
+    fontSize: 32,
+    lineHeight: 40,
     fontWeight: '600',
   },
   metaRow: {
@@ -813,33 +658,6 @@ const styles = StyleSheet.create({
     marginBottom: Gap.sm,
     textAlign: 'center',
   },
-  actionBtn: {
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.control,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  actionBtnText: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '600',
-  },
-  manageBtn: {
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.control,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Gap.sm,
-    overflow: 'hidden',
-  },
-  manageBtnText: {
-    fontSize: 14,
-    lineHeight: 22,
-  },
   // Report modal styles
   reportOverlay: {
     flexGrow: 1,
@@ -864,33 +682,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: Gap.md,
   },
-  reasonRow: {
-    minHeight: 48,    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Gap.sm,
-    borderWidth: 1,
-    borderRadius: Radius.sm,
-    paddingHorizontal: Gap.sm,
-    paddingVertical: Gap.sm,
-    marginBottom: Gap.sm,
-  },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  reasonLabel: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
   detailsInput: {
     height: 80,
     borderWidth: 1,
@@ -912,32 +703,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Gap.sm,
     marginTop: Gap.xs,
-  },
-  reportCancelBtn: {
-    flex: 1,
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: Gap.sm,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reportCancelText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  reportSubmitBtn: {
-    flex: 1,
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: Gap.sm,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reportSubmitText: {
-    fontSize: 14,
-    lineHeight: 20,
   },
 });

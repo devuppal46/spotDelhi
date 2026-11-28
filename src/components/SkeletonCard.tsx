@@ -65,17 +65,16 @@ export function SkeletonCard() {
         },
       ]}
     >
-      {/* category chip placeholder */}
-      <Bar width={90} height={22} />
-      <View style={{ height: Gap.md }} />
-      {/* title line 1 */}
-      <Bar width={'100%'} height={22} />
-      <View style={{ height: Gap.sm }} />
-      {/* title line 2 / time */}
-      <Bar width={'65%'} height={16} />
-      <View style={{ height: Gap.xs }} />
-      {/* location */}
-      <Bar width={'80%'} height={16} />
+      <View style={{ flexDirection: 'row', gap: Gap.md }}>
+        <View style={{ width: 48, gap: Gap.sm }}><Bar width={40} height={14} /><Bar width={40} height={40} /><Bar width={40} height={14} /></View>
+        <View style={{ flex: 1, gap: Gap.sm }}>
+          <Bar width={90} height={16} />
+          <Bar width={'100%'} height={24} />
+          <Bar width={'80%'} height={24} />
+          <Bar width={'75%'} height={16} />
+          <Bar width={'90%'} height={16} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -84,7 +83,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    padding: Gap.control,
+    padding: Gap.lg,
     minHeight: 190,
     overflow: 'hidden',
   },

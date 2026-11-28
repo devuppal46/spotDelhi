@@ -1,5 +1,6 @@
+import { Button } from '@/components/Button';
+import { Avatar, Divider, List } from 'react-native-paper';
 import { ScreenHeading } from '@/components/ScreenHeading';
-import { Ionicons } from '@expo/vector-icons';
 import { FormInput as TextInput } from '@/components/FormInput';
 /** Profile editing, account settings and trust/safety controls. */
 
@@ -140,25 +141,13 @@ export default function ProfileScreen() {
           <ScreenHeading title="Profile" subtitle="Your identity, preferences and safety." />
           <View style={{ height: Gap.md }} />
 
-          {/* ── Monogram Avatar ── */}
-          <View style={[styles.avatarRing, { borderColor: colors.accentBorder30 }]}>
-            <View
-              style={[
-                styles.avatar,
-                Shadow.button,
-                {
-                  backgroundColor: colors.accent,
-                  borderColor: colors.accentDark,
-                },
-              ]}
-            >
-              <Text style={[styles.avatarMonogram, { color: colors.onAccent, fontFamily: Fonts.display }]}>
-                {initial}
-              </Text>
+          <View style={[styles.identity, { backgroundColor: colors.skeletonHighlight }]}>
+            <Avatar.Text size={64} label={initial} style={{ backgroundColor: colors.accent }} color={colors.onAccent} labelStyle={{ fontFamily: Fonts.display }} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.identityTitle, { color: colors.onSurface }]}>{displayName || 'Your Spot profile'}</Text>
+              <Text style={[styles.identitySubtitle, { color: colors.onSurfaceVariant }]}>A familiar face at your next gathering.</Text>
             </View>
           </View>
-
-          <View style={{ height: Gap.md }} />
 
           {/* ── Display name ── */}
           <View
@@ -217,38 +206,8 @@ export default function ProfileScreen() {
                   </Text>
                 ) : null}
                 <View style={styles.editActions}>
-                  <Pressable
-                    onPress={handleCancel}
-                    android_ripple={{ color: colors.ripple, borderless: false }}
-                    style={({ pressed }) => [
-                      styles.cancelBtn,
-                      { borderColor: colors.cardBorder },
-                      pressed && styles.iosBtnPressed,
-                    ]}
-                    disabled={saving}
-                  >
-                    <Text style={[styles.cancelBtnText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-                      Cancel
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={handleSave}
-                    android_ripple={{ color: colors.ripple, borderless: false }}
-                    style={({ pressed }) => [
-                      styles.saveBtn,
-                      { backgroundColor: colors.accent, opacity: saving ? 0.7 : 1 },
-                      pressed && styles.iosBtnPressed,
-                    ]}
-                    disabled={saving}
-                  >
-                    {saving ? (
-                      <ActivityIndicator color={colors.onAccent} />
-                    ) : (
-                      <Text style={[styles.saveBtnText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-                        Save
-                      </Text>
-                    )}
-                  </Pressable>
+                  <Button label="Cancel" variant="secondary" onPress={handleCancel} disabled={saving} style={{ flex: 1 }} />
+                  <Button label="Save name" onPress={handleSave} busy={saving} style={{ flex: 1 }} />
                 </View>
               </>
             ) : (
@@ -296,7 +255,7 @@ export default function ProfileScreen() {
           {/* ── Settings Section ── */}
           <View style={{ height: Gap.md }} />
           <Text style={[styles.sectionHeading, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
-            SETTINGS & SAFETY
+            Privacy & safety
           </Text>
 
           <View
@@ -306,80 +265,21 @@ export default function ProfileScreen() {
               { backgroundColor: colors.card, borderColor: colors.cardBorder, marginTop: Gap.xs },
             ]}
           >
-            {/* Blocked users */}
-            <Pressable
+            <List.Item title="Blocked users" description="Manage who can interact with you"
               onPress={() => setBlockedModalVisible(true)}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.settingRow,
-                { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
-                pressed && styles.iosBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Blocked users"
-            >
-              <Ionicons name="person-remove-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
-              <Text style={[styles.settingLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-                Blocked users
-              </Text>
-              <Text style={[styles.settingChevron, { color: colors.onSurfaceVariant }]}>›</Text>
-            </Pressable>
-
-            {/* Privacy policy */}
-            <Pressable
-              onPress={() => handleOpenLink(Links.privacyPolicy)}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.settingRow,
-                { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
-                pressed && styles.iosBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Privacy policy"
-            >
-              <Ionicons name="shield-checkmark-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
-              <Text style={[styles.settingLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-                Privacy Policy
-              </Text>
-              <Text style={[styles.settingChevron, { color: colors.onSurfaceVariant }]}>›</Text>
-            </Pressable>
-
-            {/* Terms of service */}
-            <Pressable
-              onPress={() => handleOpenLink(Links.terms)}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.settingRow,
-                { borderBottomColor: colors.outlineVariant, borderBottomWidth: StyleSheet.hairlineWidth },
-                pressed && styles.iosBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Terms of service"
-            >
-              <Ionicons name="document-text-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
-              <Text style={[styles.settingLabel, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-                Terms of Service
-              </Text>
-              <Text style={[styles.settingChevron, { color: colors.onSurfaceVariant }]}>›</Text>
-            </Pressable>
-
-            {/* Delete account */}
-            <Pressable
+              left={props => <List.Icon {...props} icon="account-cancel-outline" />}
+              right={props => <List.Icon {...props} icon="chevron-right" />} titleStyle={styles.settingTitle} descriptionStyle={styles.settingDescription} />
+            <Divider />
+            <List.Item title="Privacy policy" onPress={() => handleOpenLink(Links.privacyPolicy)}
+              left={props => <List.Icon {...props} icon="shield-check-outline" />} right={props => <List.Icon {...props} icon="open-in-new" />} titleStyle={styles.settingTitle} />
+            <Divider />
+            <List.Item title="Terms of service" onPress={() => handleOpenLink(Links.terms)}
+              left={props => <List.Icon {...props} icon="file-document-outline" />} right={props => <List.Icon {...props} icon="open-in-new" />} titleStyle={styles.settingTitle} />
+            <Divider />
+            <List.Item title="Delete account" description="Permanently remove your account"
               onPress={() => setDeleteModalVisible(true)}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.settingRow,
-                pressed && styles.iosBtnPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Delete account"
-            >
-              <Ionicons name="trash-outline" size={21} color={colors.onSurfaceVariant} style={styles.settingIcon} />
-              <Text style={[styles.settingLabel, { color: colors.error, fontFamily: Fonts.body }]}>
-                Delete account
-              </Text>
-              <Text style={[styles.settingChevron, { color: colors.onSurfaceVariant }]}>›</Text>
-            </Pressable>
+              left={props => <List.Icon {...props} color={colors.error} icon="delete-outline" />}
+              titleStyle={[styles.settingTitle, { color: colors.error }]} descriptionStyle={styles.settingDescription} />
           </View>
 
           {/* ── Spacing and hairline divider before destructive sign out ── */}
@@ -388,21 +288,7 @@ export default function ProfileScreen() {
           <View style={{ height: Gap.md }} />
 
           {/* ── Sign out ── */}
-          <Pressable
-            onPress={handleSignOut}
-            android_ripple={{ color: colors.ripple, borderless: false }}
-            style={({ pressed }) => [
-              styles.signOutBtn,
-              { borderColor: colors.error, backgroundColor: colors.card },
-              pressed && styles.iosBtnPressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-          >
-            <Text style={[styles.signOutText, { color: colors.error, fontFamily: Fonts.bodySemiBold }]}>
-              Sign out
-            </Text>
-          </Pressable>
+          <Button label="Sign out" variant="secondary" icon="log-out-outline" onPress={handleSignOut} />
 
           <View style={{ height: Gap.sm }} />
         </ScrollView>
@@ -460,7 +346,7 @@ function BlockedUsersModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView edges={['top']} style={[styles.modalSafe, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['top', 'bottom']} style={[styles.modalSafe, { backgroundColor: colors.surface }]}>
         <View style={[styles.modalHeader, { borderBottomColor: colors.outlineVariant }]}>
           <Text style={[styles.modalTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
             Blocked users
@@ -521,22 +407,7 @@ function BlockedUsersModal({
                     {item.name}
                   </Text>
                 </View>
-                <Pressable
-                  onPress={() => handleUnblock(item.userId, item.name)}
-                  disabled={unblock.isPending}
-                  android_ripple={{ color: colors.ripple, borderless: false }}
-                  style={({ pressed }) => [
-                    styles.unblockBtn,
-                    { borderColor: colors.cardBorder },
-                    pressed && styles.iosBtnPressed,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Unblock ${item.name}`}
-                >
-                  <Text style={[styles.unblockText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-                    Unblock
-                  </Text>
-                </Pressable>
+                <Button label="Unblock" variant="secondary" onPress={() => handleUnblock(item.userId, item.name)} disabled={unblock.isPending} />
               </View>
             ))}
           </ScrollView>
@@ -636,46 +507,9 @@ function DeleteAccountModal({
           )}
 
           <View style={styles.deleteActions}>
-            <Pressable
-              onPress={handleModalClose}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: deleteAccount.isPending }}
-              disabled={deleteAccount.isPending}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.cancelBtn,
-                { borderColor: colors.cardBorder },
-                pressed && styles.iosBtnPressed,
-              ]}
-            >
-              <Text style={[styles.cancelBtnText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
-                Cancel
-              </Text>
-            </Pressable>
+            <Button label="Keep account" variant="secondary" onPress={handleModalClose} disabled={deleteAccount.isPending} />
 
-            <Pressable
-              onPress={handleDelete}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canDelete, busy: deleteAccount.isPending }}
-              disabled={!canDelete}
-              android_ripple={{ color: colors.ripple, borderless: false }}
-              style={({ pressed }) => [
-                styles.deleteBtn,
-                {
-                  backgroundColor: colors.error,
-                  opacity: !canDelete ? 0.4 : 1,
-                },
-                pressed && styles.iosBtnPressed,
-              ]}
-            >
-              {deleteAccount.isPending ? (
-                <ActivityIndicator color={colors.onAccent} />
-              ) : (
-                <Text style={[styles.deleteBtnText, { color: colors.onAccent, fontFamily: Fonts.bodySemiBold }]}>
-                  Permanently delete
-                </Text>
-              )}
-            </Pressable>
+            <Button label="Permanently delete" variant="danger" onPress={handleDelete} disabled={!canDelete} busy={deleteAccount.isPending} />
           </View>
         </View>
       </ScrollView>
@@ -687,6 +521,11 @@ function DeleteAccountModal({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  identity: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.lg, borderRadius: Radius.lg, marginBottom: Gap.lg },
+  identityTitle: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 32 },
+  identitySubtitle: { fontFamily: Fonts.body, fontSize: 13, lineHeight: 20, marginTop: Gap.xs },
+  settingTitle: { fontFamily: Fonts.bodyMedium, fontSize: 15 },
+  settingDescription: { fontFamily: Fonts.body, fontSize: 12 },
   safe: {
     flex: 1,
   },
@@ -700,33 +539,9 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
   },
-  avatarRing: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-  },
-  avatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  avatarMonogram: {
-    fontSize: 25,
-    lineHeight: 34,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
   card: {
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: Gap.md,
     overflow: 'hidden',
   },
@@ -792,71 +607,8 @@ const styles = StyleSheet.create({
     gap: Gap.sm,
     marginTop: Gap.md,
   },
-  cancelBtn: {
-    flex: 1,
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: Gap.sm,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  cancelBtnText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  saveBtn: {
-    flex: 1,
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: Gap.sm,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  saveBtnText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Gap.md - 2,
-    gap: Gap.sm,
-    overflow: 'hidden',
-  },
-  settingIcon: {
-    fontSize: 17,
-    width: 26,
-  },
-  settingLabel: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  settingChevron: {
-    fontSize: 20,
-    lineHeight: 22,
-  },
   divider: {
     height: StyleSheet.hairlineWidth,
-  },
-  signOutBtn: {
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.control,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  signOutText: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '600',
   },
   iosBtnPressed: {
     transform: [{ scale: 0.98 }],
@@ -928,18 +680,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
-  unblockBtn: {
-    minHeight: 48,
-    justifyContent: 'center',    paddingHorizontal: Gap.page,
-    paddingVertical: Gap.xs + 2,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  unblockText: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
   modalBackdrop: {
     flexGrow: 1,
     alignItems: 'center',
@@ -970,19 +710,5 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',    flexDirection: 'row',
     gap: Gap.sm,
     marginTop: Gap.lg,
-  },
-  deleteBtn: {
-    flex: 1,
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.sm,
-    paddingHorizontal: Gap.sm,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  deleteBtnText: {
-    fontSize: 14,
-    lineHeight: 20,
   },
 });

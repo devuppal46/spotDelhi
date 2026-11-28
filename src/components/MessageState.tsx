@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 /** Shared empty and error state with an optional recovery action. */
 
 import { Button } from '@/components/Button';
@@ -6,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Fonts, Gap, useTheme } from '@/lib/theme';
 
 interface MessageStateProps {
-  /** Large emoji or single character rendered as the "icon". */
+  /** Legacy state identifier mapped to a consistent outline icon. */
   emoji: string;
   title: string;
   message?: string;
@@ -16,6 +17,10 @@ interface MessageStateProps {
 
 export function MessageState({ emoji, title, message, actionLabel, onAction }: MessageStateProps) {
   const { colors } = useTheme();
+  const icons: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
+    '⚠️': 'alert-circle-outline', '🔍': 'search-outline', '🎤': 'mic-outline',
+    '🎟️': 'ticket-outline', '👥': 'people-outline', '🗺️': 'map-outline', '👍': 'shield-checkmark-outline',
+  };
 
   return (
     <View style={styles.container}>
@@ -29,7 +34,7 @@ export function MessageState({ emoji, title, message, actionLabel, onAction }: M
           },
         ]}
       >
-        <Text style={styles.iconEmoji}>{emoji}</Text>
+        <Ionicons name={icons[emoji] ?? 'information-circle-outline'} size={32} color={colors.accent} />
       </View>
 
       <View style={{ height: Gap.md }} />
@@ -63,7 +68,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: Gap.lg,
-    paddingVertical: Gap.md,
+    paddingVertical: Gap.xl,
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
@@ -75,9 +80,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  iconEmoji: {
-    fontSize: 28,
   },
   title: {
     fontSize: 20,

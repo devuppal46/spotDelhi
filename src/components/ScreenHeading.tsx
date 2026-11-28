@@ -10,7 +10,7 @@ export function ScreenHeading({ title, subtitle }: { title: string; subtitle: st
   </View>;
 }
 const styles = StyleSheet.create({
-  container: { paddingTop: Gap.sm, paddingBottom: Gap.md, gap: Gap.xs },
-  title: { ...Typography.heading, fontFamily: Fonts.display },
-  subtitle: { ...Typography.label, fontFamily: Fonts.body },
+  container: { paddingTop: Gap.lg, paddingBottom: Gap.lg, gap: Gap.sm },
+  title: { ...Typography.hero, fontFamily: Fonts.display },
+  subtitle: { ...Typography.body, fontFamily: Fonts.body },
 });

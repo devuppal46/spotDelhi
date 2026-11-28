@@ -1,5 +1,5 @@
+import { IconButton } from 'react-native-paper';
 import { Button } from '@/components/Button';
-import { Ionicons } from '@expo/vector-icons';
 import { FormInput as TextInput } from '@/components/FormInput';
 /**
  * Location picker — full screen modal.
@@ -15,7 +15,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -70,14 +69,7 @@ export default function LocationPickerScreen() {
     <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       {/* ── Header ── */}
       <View style={[styles.header, { borderBottomColor: colors.outlineVariant }]}>
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.closeBtn, { opacity: pressed ? 0.6 : 1 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        >
-          <Ionicons name="close-outline" size={24} color={colors.onSurface} />
-        </Pressable>
+        <IconButton icon="close" accessibilityLabel="Close location picker" onPress={() => router.back()} />
         <Text style={[styles.headerTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
           Choose location
         </Text>
@@ -137,6 +129,7 @@ export default function LocationPickerScreen() {
       {/* ── Name + confirm ── */}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={[styles.sheet, { backgroundColor: colors.card, borderTopColor: colors.outlineVariant }]}>
+          <Text accessibilityRole="header" style={[styles.sheetTitle, { color: colors.onSurface }]}>Pick a place to connect</Text>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>Place name</Text>
             <Text style={[styles.counter, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
@@ -173,6 +166,7 @@ export default function LocationPickerScreen() {
 }
 
 const styles = StyleSheet.create({
+  sheetTitle: { fontFamily: Fonts.display, fontSize: 22, lineHeight: 30, marginBottom: Gap.sm },
   safe: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -182,7 +176,6 @@ const styles = StyleSheet.create({
     paddingVertical: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  closeBtn: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
   headerTitle: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
   mapWrap: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Gap.sm },
