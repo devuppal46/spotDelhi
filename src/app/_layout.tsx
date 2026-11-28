@@ -1,3 +1,6 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { PaperProvider } from 'react-native-paper';
+import { paperDarkTheme, paperLightTheme } from '@/lib/paperTheme';
 import { initializeMonitoring } from '@/lib/monitoring';
 import * as Sentry from '@sentry/react-native';
 /**
@@ -118,6 +121,7 @@ function AppStack() {
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 function RootLayout() {
+  const scheme = useColorScheme();
   useEffect(() => {
     if (Platform.OS === 'web') return;
     focusManager.setFocused(AppState.currentState === 'active');
@@ -128,11 +132,14 @@ function RootLayout() {
   }, []);
   return (
     <SafeAreaProvider>
+      <PaperProvider theme={scheme === 'dark' ? paperDarkTheme : paperLightTheme}
+        settings={{ icon: (props) => <MaterialCommunityIcons {...props} /> }}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <AppStack />
         </AuthProvider>
       </QueryClientProvider>
+      </PaperProvider>
     </SafeAreaProvider>
   );
 }

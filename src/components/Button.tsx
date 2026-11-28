@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Button as PaperButton } from 'react-native-paper';
 import { ButtonHeight, Fonts, Gap, Radius, Typography, useTheme } from '@/lib/theme';
 
 interface Props {
@@ -11,23 +12,27 @@ interface Props {
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   style?: StyleProp<ViewStyle>;
 }
+
+/** Preserve the app's button API while Paper owns interaction and loading states. */
 export function Button({ label, onPress, busy, disabled, variant = 'primary', icon, style }: Props) {
   const { colors } = useTheme();
   const inactive = !!disabled || !!busy;
   const foreground = variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.error : colors.onSurface;
-  return <Pressable onPress={onPress} disabled={inactive} accessibilityRole="button"
+  return <PaperButton
+    mode={variant === 'primary' ? 'contained' : 'outlined'}
+    onPress={onPress} disabled={inactive} loading={busy}
     accessibilityLabel={label} accessibilityState={{ disabled: inactive, busy: !!busy }}
-    android_ripple={{ color: colors.ripple }}
-    style={({ pressed }) => [styles.button, { backgroundColor: variant === 'primary' ? colors.accent : colors.card,
-      borderColor: variant === 'primary' ? colors.accent : colors.outlineVariant }, style,
-      (inactive || pressed) && { opacity: inactive ? 0.55 : 0.8 }]}>
-    {busy ? <ActivityIndicator color={foreground} /> : icon ? <Ionicons name={icon} size={18} color={foreground} /> : null}
-    <Text style={[styles.label, { color: foreground }]}>{busy ? `${label}…` : label}</Text>
-  </Pressable>;
+    buttonColor={variant === 'primary' ? colors.accent : colors.card}
+    textColor={foreground} rippleColor={colors.ripple}
+    icon={icon && !busy ? ({ size, color }) => <Ionicons name={icon} size={size} color={color} /> : undefined}
+    contentStyle={styles.content} labelStyle={styles.label}
+    style={[styles.button, variant !== 'primary' && { borderColor: colors.outlineVariant }, style]}>
+    {busy ? `${label}…` : label}
+  </PaperButton>;
 }
+
 const styles = StyleSheet.create({
-  button: { minHeight: ButtonHeight, paddingVertical: Gap.sm, paddingHorizontal: Gap.md,
-    borderRadius: Radius.md, borderWidth: 1, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'center', gap: Gap.sm, overflow: 'hidden' },
-  label: { ...Typography.label, fontFamily: Fonts.bodySemiBold, flexShrink: 1, textAlign: 'center' },
+  button: { borderRadius: Radius.md },
+  content: { minHeight: ButtonHeight, paddingVertical: Gap.xs },
+  label: { ...Typography.label, fontFamily: Fonts.bodySemiBold, marginHorizontal: Gap.md, flexShrink: 1 },
 });
