@@ -11,6 +11,6 @@ export function ScreenHeading({ title, subtitle }: { title: string; subtitle?: s
 }
 const styles = StyleSheet.create({
   container: { paddingTop: Gap.lg, paddingBottom: Gap.md, gap: Gap.xs },
-  title: { ...Typography.heading, fontFamily: Fonts.display },
+  title: { ...Typography.heading, fontFamily: Fonts.bodyBold },
   subtitle: { ...Typography.label, fontFamily: Fonts.body },
 });

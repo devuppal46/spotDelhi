@@ -1,5 +1,5 @@
 import { configureFonts, MD3DarkTheme, MD3LightTheme, type MD3Theme } from 'react-native-paper';
-import { DarkColors, Fonts, LightColors } from '@/lib/theme';
+import { DarkColors, Fonts, LightColors, Typography } from '@/lib/theme';
 
 /** Keep Paper and existing screens on the same semantic palette. */
 function createPaperTheme(dark: boolean): MD3Theme {
@@ -12,18 +12,28 @@ function createPaperTheme(dark: boolean): MD3Theme {
     roundness: 3,
     fonts: {
       ...fonts,
-      titleLarge: { ...fonts.titleLarge, fontFamily: Fonts.bodySemiBold },
-      titleMedium: { ...fonts.titleMedium, fontFamily: Fonts.bodySemiBold },
-      labelLarge: { ...fonts.labelLarge, fontFamily: Fonts.bodySemiBold },
-      labelMedium: { ...fonts.labelMedium, fontFamily: Fonts.bodyMedium },
-      labelSmall: { ...fonts.labelSmall, fontFamily: Fonts.bodyMedium },
+      displayLarge: { ...fonts.displayLarge, ...Typography.heading, fontFamily: Fonts.bodyBold },
+      displayMedium: { ...fonts.displayMedium, ...Typography.heading, fontFamily: Fonts.bodyBold },
+      displaySmall: { ...fonts.displaySmall, ...Typography.heading, fontFamily: Fonts.bodyBold },
+      headlineLarge: { ...fonts.headlineLarge, ...Typography.heading, fontFamily: Fonts.bodyBold },
+      headlineMedium: { ...fonts.headlineMedium, ...Typography.heading, fontFamily: Fonts.bodyBold },
+      headlineSmall: { ...fonts.headlineSmall, ...Typography.heading, fontFamily: Fonts.bodyBold },
+      titleLarge: { ...fonts.titleLarge, ...Typography.title, fontFamily: Fonts.bodySemiBold },
+      titleMedium: { ...fonts.titleMedium, ...Typography.title, fontFamily: Fonts.bodySemiBold },
+      titleSmall: { ...fonts.titleSmall, ...Typography.title, fontFamily: Fonts.bodySemiBold },
+      bodyLarge: { ...fonts.bodyLarge, ...Typography.body, fontFamily: Fonts.body },
+      bodyMedium: { ...fonts.bodyMedium, ...Typography.body, fontFamily: Fonts.body },
+      bodySmall: { ...fonts.bodySmall, ...Typography.metadata, fontFamily: Fonts.body },
+      labelLarge: { ...fonts.labelLarge, ...Typography.label, fontFamily: Fonts.bodySemiBold },
+      labelMedium: { ...fonts.labelMedium, ...Typography.label, fontFamily: Fonts.bodySemiBold },
+      labelSmall: { ...fonts.labelSmall, ...Typography.caption, fontFamily: Fonts.bodyMedium },
     },
     colors: {
       ...base.colors,
       primary: colors.accent, onPrimary: colors.onAccent,
-      primaryContainer: colors.skeletonHighlight, onPrimaryContainer: colors.accent,
+      primaryContainer: colors.accentSubtle, onPrimaryContainer: colors.accent,
       secondary: colors.onSurfaceVariant, onSecondary: colors.card,
-      secondaryContainer: colors.skeletonHighlight, onSecondaryContainer: colors.onSurface,
+      secondaryContainer: colors.accentSubtle, onSecondaryContainer: colors.accent,
       tertiary: colors.accent, onTertiary: colors.onAccent,
       tertiaryContainer: colors.skeletonHighlight, onTertiaryContainer: colors.onSurface,
       background: colors.surface, onBackground: colors.onSurface,

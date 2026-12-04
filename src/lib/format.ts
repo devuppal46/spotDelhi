@@ -43,6 +43,31 @@ function formatTime12(ist: Date): string {
   return `${h}${mm} ${ampm}`;
 }
 
+export function formatEventTime(utcIso: string): string {
+  return formatTime12(toIST(new Date(utcIso)));
+}
+
+export function eventDayKey(date: Date): string {
+  return startOfDayIST(date).toISOString().slice(0, 10);
+}
+
+/** The feed is already ordered by start time across pages. */
+export function groupEventsByDay(events: EventView[]) {
+  const days = new Map<string, { key: string; date: string; weekday: string; data: EventView[] }>();
+  for (const event of events) {
+    const start = new Date(event.startsAt);
+    const key = eventDayKey(start);
+    let section = days.get(key);
+    if (!section) {
+      const ist = toIST(start);
+      section = { key, date: `${ist.getUTCDate()} ${MONTH_SHORT[ist.getUTCMonth()]}`, weekday: WEEKDAY_LONG[ist.getUTCDay()], data: [] };
+      days.set(key, section);
+    }
+    section.data.push(event);
+  }
+  return Array.from(days.values());
+}
+
 /**
  * "Today · 6:30 PM", "Tomorrow · 10:00 AM", or "Sat 12 Oct · 7:00 PM"
  * — all in IST.

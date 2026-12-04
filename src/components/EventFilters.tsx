@@ -40,7 +40,7 @@ export function EventFilters({ category, date, onApply, onDismiss }: Props) {
               accessibilityLabel={value ? CATEGORY_META[value].label : 'All categories'}
               accessibilityState={{ selected: draftCategory === value }}
               onPress={() => setDraftCategory(value)}
-              style={[styles.chip, { backgroundColor: draftCategory === value ? colors.skeletonHighlight : colors.card }]}
+              style={[styles.chip, { backgroundColor: draftCategory === value ? colors.accentSubtle : colors.card }]}
               textStyle={styles.chipText}>
               {value ? CATEGORY_META[value].label : 'All categories'}
             </Chip>)}

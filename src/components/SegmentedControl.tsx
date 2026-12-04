@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet } from 'react-native';
 import { SegmentedButtons } from 'react-native-paper';
-import { Fonts, TouchTarget, useTheme } from '@/lib/theme';
+import { Typography, Fonts, TouchTarget, useTheme } from '@/lib/theme';
 
 export function SegmentedControl<T extends string>({ value, options, onChange }: {
   value: T;
@@ -20,5 +20,5 @@ export function SegmentedControl<T extends string>({ value, options, onChange }:
 }
 const styles = StyleSheet.create({
   option: { minHeight: TouchTarget, justifyContent: 'center' },
-  label: { fontFamily: Fonts.bodySemiBold, fontSize: 12 },
+  label: { fontFamily: Fonts.bodySemiBold, ...Typography.caption },
 });

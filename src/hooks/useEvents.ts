@@ -37,8 +37,8 @@ export const eventKeys = {
   all: ['events'] as const,
   /** Nearby feed queries. */
   nearbyAll: ['events', 'nearby'] as const,
-  nearby: (lat: number, lng: number, category: EventView['category'] | null, from?: string, to?: string) =>
-    ['events', 'nearby', lat, lng, category, from, to] as const,
+  nearby: (lat: number, lng: number, category: EventView['category'] | null, from?: string, to?: string, radiusKm = 20) =>
+    ['events', 'nearby', lat, lng, category, from, to, radiusKm] as const,
   /** Single event detail. */
   detail: (id: string) => ['events', 'detail', id] as const,
   /** My events lists (hosting + joined). */
@@ -74,11 +74,12 @@ export function useNearbyEvents(
   category: EventView['category'] | null,
   enabled = true,
   range: { from?: string; to?: string } = {},
+  radiusKm = 20,
 ) {
   return useInfiniteQuery({
-    queryKey: eventKeys.nearby(lat, lng, category, range.from, range.to),
+    queryKey: eventKeys.nearby(lat, lng, category, range.from, range.to, radiusKm),
     queryFn: ({ pageParam = 0 }) =>
-      getNearbyEvents({ ...range, lat, lng, radiusKm: 20, category, limit: PAGE_SIZE, offset: pageParam as number }),
+      getNearbyEvents({ ...range, lat, lng, radiusKm, category, limit: PAGE_SIZE, offset: pageParam as number }),
     initialPageParam: 0,
     getNextPageParam: (lastPage: EventView[], allPages: EventView[][]) => {
       if (lastPage.length < PAGE_SIZE) return undefined;

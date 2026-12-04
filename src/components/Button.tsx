@@ -17,12 +17,12 @@ interface Props {
 export function Button({ label, onPress, busy, disabled, variant = 'primary', icon, style }: Props) {
   const { colors } = useTheme();
   const inactive = !!disabled || !!busy;
-  const foreground = variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.error : colors.onSurface;
+  const foreground = variant === 'primary' ? colors.surface : variant === 'danger' ? colors.error : colors.onSurface;
   return <PaperButton
     mode={variant === 'primary' ? 'contained' : 'outlined'}
     onPress={onPress} disabled={inactive} loading={busy}
     accessibilityLabel={label} accessibilityState={{ disabled: inactive, busy: !!busy }}
-    buttonColor={variant === 'primary' ? colors.accent : colors.card}
+    buttonColor={variant === 'primary' ? colors.onSurface : colors.card}
     textColor={foreground} rippleColor={colors.ripple}
     icon={icon && !busy ? ({ size, color }) => <Ionicons name={icon} size={size} color={color} /> : undefined}
     contentStyle={styles.content} labelStyle={styles.label}

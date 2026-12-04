@@ -13,6 +13,8 @@ function loadModule(path, imports = {}) {
   const module = { exports: {} };
   runInNewContext(outputText, {
     URL,
+    setTimeout,
+    clearTimeout,
     module,
     exports: module.exports,
     require(name) {
@@ -70,7 +72,7 @@ function safety(storage) {
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
     react: {},
     'react-native': { StyleSheet: { create: (styles) => styles } },
-    '@/lib/theme': { Gap: {}, Radius: {} },
+    '@/lib/theme': loadModule('src/lib/theme.ts', { '@/lib/themePreference': {} }),
     '@/components/Button': {},
   });
 }
@@ -209,4 +211,57 @@ test('event web handoff accepts only UUID paths and builds the native link safel
       assert.match(elements.help.textContent, /invalid/);
     }
   }
+});
+
+test('venue markers merge across cell boundaries and separate on zoom, preserving same-venue events', () => {
+  const { groupVenues } = loadModule('src/lib/mapGroups.ts');
+  const events = [
+    { id: 'a', category: 'games', lat: 28.6, lng: 77.1999 },
+    { id: 'b', category: 'debate', lat: 28.6, lng: 77.2001 },
+    { id: 'c', category: 'other', lat: 28.6, lng: 77.1999 },
+  ];
+  const groupAt = delta => groupVenues(events, { latitudeDelta: delta, longitudeDelta: delta }, 440, 440);
+  assert.deepEqual(Array.from(groupAt(0.1), group => group.events.length), [3]);
+  const zoomed = groupAt(0.001);
+  assert.deepEqual(Array.from(zoomed, group => group.events.length), [2, 1]);
+  assert.deepEqual(Array.from(zoomed[0].events, event => event.id), ['a', 'c']);
+});
+
+test('Home groups events across UTC dates by Delhi midnight', () => {
+  const { groupEventsByDay, formatEventTime } = loadModule('src/lib/format.ts');
+  const events = [
+    { startsAt: '2026-12-05T18:29:00Z' },
+    { startsAt: '2026-12-05T18:30:00Z' },
+    { startsAt: '2026-12-06T01:00:00Z' },
+  ];
+  const sections = groupEventsByDay(events);
+  assert.deepEqual(Array.from(sections, day => [day.key, day.weekday, day.data.length]), [
+    ['2026-12-05', 'Saturday', 1],
+    ['2026-12-06', 'Sunday', 2],
+  ]);
+  assert.equal(formatEventTime(events[1].startsAt), '12 AM');
+});
+
+test('returning from settings recovers device location without a second permission prompt', async () => {
+  let granted = false;
+  const api = {
+    PermissionStatus: { GRANTED: 'granted' },
+    Accuracy: { High: 5, Balanced: 3 },
+    hasServicesEnabledAsync: async () => true,
+    getForegroundPermissionsAsync: async () => ({
+      status: granted ? 'granted' : 'denied', canAskAgain: false, android: { accuracy: 'fine' },
+    }),
+    getCurrentPositionAsync: async options => {
+      assert.equal(options.accuracy, 5);
+      assert.equal(options.mayShowUserSettingsDialog, false);
+      return { coords: { latitude: 28.65, longitude: 77.23 } };
+    },
+  };
+  const { resolveBrowseLocation } = loadModule('src/lib/location.ts', { 'expo-location': api });
+  assert.equal((await resolveBrowseLocation(false)).isFallback, true);
+  granted = true;
+  const result = await resolveBrowseLocation(false);
+  assert.equal(result.isFallback, false);
+  assert.equal(result.lat, 28.65);
+  assert.equal(result.lng, 77.23);
 });

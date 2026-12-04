@@ -7,7 +7,7 @@ import { MessageState } from '@/components/MessageState';
 import { useSession } from '@/lib/auth';
 import { completeGoogleSignIn } from '@/lib/googleAuth';
 import { friendlyError } from '@/lib/format';
-import { Fonts, Gap, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, useTheme } from '@/lib/theme';
 
 export default function AuthCallbackScreen() {
   const url = useURL();
@@ -34,4 +34,4 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({ label: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 22, textAlign: 'center', marginTop: Gap.md }, screen: { flex: 1, justifyContent: 'center' } });
+const styles = StyleSheet.create({ label: { fontFamily: Fonts.body, ...Typography.label, textAlign: 'center', marginTop: Gap.md }, screen: { flex: 1, justifyContent: 'center' } });

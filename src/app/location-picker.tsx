@@ -25,7 +25,7 @@ import MapView, { Marker, type LatLng, type MapPressEvent, type MarkerDragStartE
 import { MessageState } from '@/components/MessageState';
 import { resolveBrowseLocation, type BrowseLocation } from '@/lib/location';
 import { getPickedLocation, setPickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, Fonts, Gap, Radius, minimalMapStyle, useTheme } from '@/lib/theme';
+import { Typography, ButtonHeight, Fonts, Gap, Radius, minimalMapStyle, useTheme } from '@/lib/theme';
 
 const NAME_MAX = 120;
 const DELTA = 0.02; // ~2 km view
@@ -166,7 +166,7 @@ export default function LocationPickerScreen() {
 }
 
 const styles = StyleSheet.create({
-  sheetTitle: { fontFamily: Fonts.display, fontSize: 22, lineHeight: 30, marginBottom: Gap.sm },
+  sheetTitle: { fontFamily: Fonts.display, ...Typography.title, marginBottom: Gap.sm },
   safe: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -176,10 +176,10 @@ const styles = StyleSheet.create({
     paddingVertical: Gap.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTitle: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
+  headerTitle: { ...Typography.title, fontWeight: '600' },
   mapWrap: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Gap.sm },
-  loadingText: { fontSize: 14, lineHeight: 20 },
+  loadingText: { ...Typography.label },
   hintPill: {
     position: 'absolute',
     top: Gap.md,
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1,
   },
-  hintText: { fontSize: 13, lineHeight: 18 },
+  hintText: { ...Typography.metadata },
   sheet: {
     padding: Gap.md,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -201,14 +201,14 @@ const styles = StyleSheet.create({
     gap: Gap.sm,
   },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  label: { fontSize: 14, lineHeight: 20 },
-  counter: { fontSize: 12, lineHeight: 16 },
+  label: { ...Typography.label },
+  counter: { ...Typography.caption },
   input: {
     minHeight: ButtonHeight,
     paddingVertical: Gap.control,
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Gap.md,
-    fontSize: 15,
+    ...Typography.body,
   },
 });

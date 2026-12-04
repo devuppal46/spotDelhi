@@ -1,10 +1,10 @@
 import { Button } from '@/components/Button';
-import { Avatar, Divider, List } from 'react-native-paper';
+import { Divider, List } from 'react-native-paper';
 import { ScreenHeading } from '@/components/ScreenHeading';
 import { FormInput as TextInput } from '@/components/FormInput';
 /** Profile editing, account settings and trust/safety controls. */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,80 +22,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useDisplayName, useUpdateDisplayName } from '@/hooks/useProfile';
+import { useThemePreference, type ThemeMode } from '@/lib/themePreference';
 import {
   useBlockedUsers,
   useDeleteAccount,
   useUnblockUser,
 } from '@/hooks/useTrustSafety';
-import { useSession } from '@/lib/auth';
 import { friendlyError } from '@/lib/format';
 import { Links } from '@/lib/links';
 import { clearDeletedAccountSession, signOut } from '@/lib/authActions';
-import { ButtonHeight, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { Typography, ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const MIN_NAME_LEN = 1;
-const MAX_NAME_LEN = 40;
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
+const themeOptions = [
+  { mode: 'system', label: 'System', icon: 'theme-light-dark' },
+  { mode: 'light', label: 'Light', icon: 'white-balance-sunny' },
+  { mode: 'dark', label: 'Dark', icon: 'moon-waning-crescent' },
+] as const;
 
 export default function ProfileScreen() {
   const { colors } = useTheme();
-  const { user } = useSession();
-  const queryClient = useQueryClient();
-
-  const profile = useDisplayName(user?.id);
-  const updateName = useUpdateDisplayName(user?.id);
-  const displayName = profile.data ?? '';
-  const loadingProfile = profile.isPending;
-  const saving = updateName.isPending;
-
-  const [editName, setEditName] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { mode, setMode } = useThemePreference();
+  async function chooseTheme(next: ThemeMode) {
+    try { await setMode(next); }
+    catch (err) { Alert.alert('Couldn’t save theme', friendlyError(err)); }
+  }
 
   // Settings modals
   const [blockedModalVisible, setBlockedModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-
-  const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
-
-  // Focus input when entering edit mode.
-  useEffect(() => {
-    if (editing) {
-      setEditName(displayName);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [editing, displayName]);
-
-  // Monogram letter
-  const initial = displayName?.trim() ? displayName.trim()[0].toUpperCase() : '?';
-
-  // ─── Handlers ──────────────────────────────────────────────────────────────
-
-  const handleSave = async () => {
-    if (!user || saving) return;
-    const trimmed = editName.trim();
-    if (trimmed.length < MIN_NAME_LEN || trimmed.length > MAX_NAME_LEN) {
-      setSaveError(`Name must be ${MIN_NAME_LEN}–${MAX_NAME_LEN} characters.`);
-      return;
-    }
-    setSaveError(null);
-    try {
-      await updateName.mutateAsync(trimmed);
-      setEditing(false);
-    } catch (e) {
-      setSaveError(friendlyError(e));
-    }
-  };
-
-  const handleCancel = () => {
-    setSaveError(null);
-    setEditing(false);
-  };
 
   const handleOpenLink = async (url: string | null) => {
     try {
@@ -137,134 +92,26 @@ export default function ProfileScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Non-sticky Header (scrolls with content) ── */}
-          <ScreenHeading title="Profile" />
-          <View style={{ height: Gap.md }} />
-
-          <View style={[styles.identity, { backgroundColor: colors.skeletonHighlight }]}>
-            <Avatar.Text size={60} label={initial} style={{ backgroundColor: colors.accent }} color={colors.onAccent} labelStyle={{ fontFamily: Fonts.display }} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.identityTitle, { color: colors.onSurface }]}>{displayName || 'Your profile'}</Text>
-              <Text style={[styles.identitySubtitle, { color: colors.onSurfaceVariant }]}>{user?.email ?? ''}</Text>
-            </View>
+          <ScreenHeading title="Settings" />
+          <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.onSurfaceVariant }]}>Theme</Text>
+          <View style={[styles.settingsGroup, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+            {themeOptions.map(({ mode: option, label, icon }, index) => (
+              <React.Fragment key={option}>
+                {index > 0 && <Divider />}
+                <List.Item title={label} description={option === 'system' ? 'Follow device appearance' : undefined}
+                  accessibilityRole="radio" accessibilityState={{ checked: option === mode }}
+                  onPress={() => void chooseTheme(option)} titleStyle={styles.settingTitle} descriptionStyle={styles.settingDescription}
+                  left={props => <List.Icon {...props} icon={icon} />}
+                  right={props => <List.Icon {...props} icon={option === mode ? 'radiobox-marked' : 'radiobox-blank'}
+                    color={option === mode ? colors.accent : colors.onSurfaceVariant} />} />
+              </React.Fragment>
+            ))}
           </View>
-
-          {/* ── Display name ── */}
-          <View
-            style={[
-              styles.card,
-              Shadow.card,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder },
-            ]}
-          >
-            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
-              Display name
-            </Text>
-
-            {loadingProfile ? (
-              <ActivityIndicator color={colors.accent} style={{ marginTop: Gap.sm }} />
-            ) : profile.isError && !editing ? (
-              <View style={styles.nameRow}>
-                <Text style={[styles.nameText, { color: colors.error, fontFamily: Fonts.body }]}>
-                  {friendlyError(profile.error)}
-                </Text>
-                <Pressable onPress={() => void profile.refetch()} accessibilityRole="button">
-                  <Text style={[styles.editLink, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}>
-                    Retry
-                  </Text>
-                </Pressable>
-              </View>
-            ) : editing ? (
-              <>
-                <TextInput
-                  ref={inputRef}
-                  value={editName}
-                  onChangeText={(t) => {
-                    setEditName(t);
-                    setSaveError(null);
-                  }}
-                  maxLength={MAX_NAME_LEN}
-                  returnKeyType="done"
-                  onSubmitEditing={handleSave}
-                  style={[
-                    styles.input,
-                    {
-                      color: colors.onSurface,
-                      borderColor: saveError ? colors.error : colors.accent,
-                      fontFamily: Fonts.body,
-                    },
-                  ]}
-                  accessibilityLabel="Display name"
-                  invalid={!!saveError}
-                  placeholder="Your name"
-                  placeholderTextColor={colors.onSurfaceVariant}
-                  autoCapitalize="words"
-                />
-                {saveError ? (
-                  <Text style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
-                    {saveError}
-                  </Text>
-                ) : null}
-                <View style={styles.editActions}>
-                  <Button label="Cancel" variant="secondary" onPress={handleCancel} disabled={saving} style={{ flex: 1 }} />
-                  <Button label="Save name" onPress={handleSave} busy={saving} style={{ flex: 1 }} />
-                </View>
-              </>
-            ) : (
-              <View style={styles.nameRow}>
-                <Text
-                  style={[styles.nameText, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}
-                  numberOfLines={1}
-                >
-                  {displayName || '—'}
-                </Text>
-                <Pressable
-                  onPress={() => setEditing(true)}
-                  android_ripple={{ color: colors.ripple, borderless: false }}
-                  style={({ pressed }) => [
-                    styles.editPressable,
-                    pressed && styles.iosBtnPressed,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit display name"
-                >
-                  <Text style={[styles.editLink, { color: colors.accent, fontFamily: Fonts.bodyMedium }]}>
-                    Edit
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-
-          {/* ── Email (read-only) ── */}
-          <View
-            style={[
-              styles.card,
-              Shadow.card,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder, marginTop: Gap.md },
-            ]}
-          >
-            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
-              Email
-            </Text>
-            <Text style={[styles.emailText, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-              {user?.email ?? '—'}
-            </Text>
-          </View>
-
-          {/* ── Settings Section ── */}
-          <View style={{ height: Gap.md }} />
           <Text style={[styles.sectionHeading, { color: colors.onSurfaceVariant, fontFamily: Fonts.bodySemiBold }]}>
             Privacy & safety
           </Text>
 
-          <View
-            style={[
-              styles.card,
-              Shadow.card,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder, marginTop: Gap.xs },
-            ]}
-          >
+          <View style={[styles.settingsGroup, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
             <List.Item title="Blocked users" description="Manage who can interact with you"
               onPress={() => setBlockedModalVisible(true)}
               left={props => <List.Icon {...props} icon="account-cancel-outline" />}
@@ -275,6 +122,11 @@ export default function ProfileScreen() {
             <Divider />
             <List.Item title="Terms of service" onPress={() => handleOpenLink(Links.terms)}
               left={props => <List.Icon {...props} icon="file-document-outline" />} right={props => <List.Icon {...props} icon="open-in-new" />} titleStyle={styles.settingTitle} />
+          </View>
+          <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.onSurfaceVariant }]}>Account</Text>
+          <View style={[styles.settingsGroup, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+            <List.Item title="Sign out" onPress={handleSignOut} titleStyle={styles.settingTitle}
+              left={props => <List.Icon {...props} icon="logout" />} />
             <Divider />
             <List.Item title="Delete account" description="Permanently remove your account"
               onPress={() => setDeleteModalVisible(true)}
@@ -282,15 +134,6 @@ export default function ProfileScreen() {
               titleStyle={[styles.settingTitle, { color: colors.error }]} descriptionStyle={styles.settingDescription} />
           </View>
 
-          {/* ── Spacing and hairline divider before destructive sign out ── */}
-          <View style={{ height: Gap.md }} />
-          <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
-          <View style={{ height: Gap.md }} />
-
-          {/* ── Sign out ── */}
-          <Button label="Sign out" variant="secondary" icon="log-out-outline" onPress={handleSignOut} />
-
-          <View style={{ height: Gap.sm }} />
         </ScrollView>
 
         {/* ── Blocked Users Modal ── */}
@@ -521,11 +364,9 @@ function DeleteAccountModal({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.md, borderRadius: Radius.lg, marginBottom: Gap.md },
-  identityTitle: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 28 },
-  identitySubtitle: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, marginTop: 2 },
-  settingTitle: { fontFamily: Fonts.bodyMedium, fontSize: 15 },
-  settingDescription: { fontFamily: Fonts.body, fontSize: 12 },
+  settingsGroup: { paddingHorizontal: Gap.sm, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth, marginBottom: Gap.lg },
+  settingTitle: { fontFamily: Fonts.bodyMedium, ...Typography.body },
+  settingDescription: { fontFamily: Fonts.body, ...Typography.caption },
   safe: {
     flex: 1,
   },
@@ -539,54 +380,15 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
   },
-  card: {
-    borderRadius: Radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: Gap.md,
-    overflow: 'hidden',
-  },
-  fieldLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: Gap.sm,
-  },
   sectionHeading: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...Typography.caption,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginLeft: Gap.xs,
     marginBottom: Gap.xs,
   },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Gap.sm,
-  },
-  nameText: {
-    flex: 1,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  editPressable: {
-    paddingHorizontal: Gap.xs,
-    minHeight: 48,
-    minWidth: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.sm,
-    overflow: 'hidden',
-  },
   editLink: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  emailText: {
-    fontSize: 14,
-    lineHeight: 21,
+    ...Typography.label,
   },
   input: {
     minHeight: ButtonHeight,
@@ -594,21 +396,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: Radius.sm,
     paddingHorizontal: Gap.sm + 4,
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
   },
   errorText: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Typography.metadata,
     marginTop: Gap.xs,
-  },
-  editActions: {
-    flexDirection: 'row',
-    gap: Gap.sm,
-    marginTop: Gap.md,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
   },
   iosBtnPressed: {
     transform: [{ scale: 0.98 }],
@@ -627,7 +419,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalTitle: {
-    fontSize: 20,
+    ...Typography.title,
     fontWeight: '600',
     lineHeight: 28,
   },
@@ -640,8 +432,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   closeBtnText: {
-    fontSize: 15,
-    lineHeight: 22,
+    ...Typography.body,
   },
   centerBox: {
     flex: 1,
@@ -654,13 +445,11 @@ const styles = StyleSheet.create({
     marginBottom: Gap.sm,
   },
   emptyTitle: {
-    fontSize: 17,
-    lineHeight: 24,
+    ...Typography.title,
     marginBottom: Gap.xs,
   },
   emptySubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     textAlign: 'center',
   },
   blockedListContent: {
@@ -677,8 +466,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   blockedName: {
-    fontSize: 15,
-    lineHeight: 22,
+    ...Typography.body,
   },
   modalBackdrop: {
     flexGrow: 1,
@@ -692,19 +480,16 @@ const styles = StyleSheet.create({
     padding: Gap.lg,
   },
   deleteTitle: {
-    fontSize: 20,
-    lineHeight: 28,
+    ...Typography.title,
     fontWeight: '600',
     marginBottom: Gap.xs,
   },
   deleteWarning: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     marginBottom: Gap.md,
   },
   deleteInstruction: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
   },
   deleteActions: {
     flexWrap: 'wrap',    flexDirection: 'row',

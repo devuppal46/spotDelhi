@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 // ─── Storage keys ─────────────────────────────────────────────────────────────
 
@@ -143,14 +143,13 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.xl,
   },
   heading: {
-    fontSize: 22,
+    ...Typography.title,
     fontWeight: '600',
     lineHeight: 28,
     marginBottom: Gap.sm,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     marginBottom: Gap.md,
   },
   tipsScroll: {
@@ -166,14 +165,12 @@ const styles = StyleSheet.create({
     gap: Gap.sm,
   },
   tipEmoji: {
-    fontSize: 20,
-    lineHeight: 26,
+    ...Typography.title,
     width: 28,
   },
   tipText: {
     flex: 1,
-    fontSize: 14,
-    lineHeight: 21,
+    ...Typography.label,
   },
   actions: { marginTop: Gap.lg, gap: Gap.sm },
 });

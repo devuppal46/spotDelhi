@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import { StyleSheet, TextInput as NativeInput, type TextInputProps } from 'react-native';
 import { TextInput as PaperInput } from 'react-native-paper';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Typography, ButtonHeight, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 /** Paper manages focus and error outlines; screens retain their labels and validation. */
 export const FormInput = forwardRef<React.ElementRef<typeof NativeInput>, TextInputProps & { invalid?: boolean }>(
@@ -21,7 +21,7 @@ export const FormInput = forwardRef<React.ElementRef<typeof NativeInput>, TextIn
       style={[style, { backgroundColor: flattened.backgroundColor ?? colors.card, borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0 }]}
       contentStyle={[styles.content, {
         fontFamily: flattened.fontFamily ?? Fonts.body,
-        fontSize: flattened.fontSize ?? 15,
+        fontSize: flattened.fontSize ?? Typography.body.fontSize,
         textAlign: flattened.textAlign,
         letterSpacing: flattened.letterSpacing,
         minHeight: flattened.minHeight ?? ButtonHeight,

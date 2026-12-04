@@ -4,7 +4,7 @@ This is a presentation and accessibility pass, not a phase completion or release
 
 ## Design decisions
 
-- Keep the cream surfaces, vermilion brand mark, Fraunces headings and DM Sans body copy. Use contrast-adjusted terracotta for light-mode controls and a lighter warm accent in dark mode.
+- Use neutral surfaces and DM Sans throughout. Use the blue theme tokens for brand marks and selected controls, with monochrome primary actions.
 - Use quiet borders, subtle elevation, rounded cards, 48 dp minimum touch targets and content-sized buttons/inputs. Main content is bounded on larger screens.
 - Share focus/error input styling, buttons and segmented controls. Category and utility icons use the existing Ionicons dependency.
 - Home separates discovery, category and date controls. Empty feeds offer a relevant next step. Map controls and selected cards can scroll independently.

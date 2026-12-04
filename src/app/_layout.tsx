@@ -17,7 +17,6 @@ import {
   DMSans_600SemiBold,
   DMSans_700Bold,
 } from '@expo-google-fonts/dm-sans';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import NetInfo from '@react-native-community/netinfo';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import * as Linking from 'expo-linking';
@@ -27,8 +26,9 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { AppState, Platform, useColorScheme } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
+import { ThemePreferenceProvider, useAppColorScheme } from '@/lib/themePreference';
 import { AuthProvider, useSession } from '@/lib/auth';
 import { DarkColors, LightColors } from '@/lib/theme';
 import { StatusBar } from 'expo-status-bar';
@@ -57,7 +57,7 @@ function AppStack() {
     const id = url?.match(/^spotrn:\/\/event\/([0-9a-f-]{36})\/?(?:[?#].*)?$/i)?.[1];
     if (id) setPendingEvent(id);
   }, [url]);
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const colors = colorScheme === 'dark' ? DarkColors : LightColors;
 
   const [fontsLoaded, fontError] = useFonts({
@@ -65,7 +65,6 @@ function AppStack() {
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
-    Fraunces_600SemiBold,
   });
 
   const ready = (fontsLoaded || !!fontError) && !authLoading;
@@ -120,8 +119,8 @@ function AppStack() {
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
-function RootLayout() {
-  const scheme = useColorScheme();
+function ThemedRoot() {
+  const scheme = useAppColorScheme();
   useEffect(() => {
     if (Platform.OS === 'web') return;
     focusManager.setFocused(AppState.currentState === 'active');
@@ -142,6 +141,10 @@ function RootLayout() {
       </PaperProvider>
     </SafeAreaProvider>
   );
+}
+
+function RootLayout() {
+  return <ThemePreferenceProvider><ThemedRoot /></ThemePreferenceProvider>;
 }
 
 export default Sentry.wrap(RootLayout);

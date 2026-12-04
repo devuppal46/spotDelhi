@@ -1,5 +1,5 @@
 import { Button } from '@/components/Button';
-import { Chip, ProgressBar, RadioButton } from 'react-native-paper';
+import { ProgressBar, RadioButton } from 'react-native-paper';
 import { FormInput as TextInput } from '@/components/FormInput';
 /** Event details, sharing, join/leave, host tools and reporting. */
 
@@ -26,11 +26,11 @@ import { SafetyTipsCard, checkShowSafetyTips, acknowledgeSafetyTips } from '@/co
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useJoinEvent, useLeaveEvent, useEvent } from '@/hooks/useEvents';
 import { useReportEvent, useBlockUser } from '@/hooks/useTrustSafety';
-import { CATEGORY_META } from '@/lib/categories';
+import { CATEGORY_META, BANNER_EMOJI } from '@/lib/categories';
 import { friendlyError, formatWhenLong, formatDistance } from '@/lib/format';
 import { eventShareLinks } from '@/lib/links';
 import { showToast } from '@/lib/toast';
-import { Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { Typography, CATEGORY_PALETTE, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import type { ReportReason } from '@/lib/api';
 import type { EventView } from '@/types/event';
 
@@ -45,7 +45,7 @@ function isEventStarted(startsAt: string): boolean {
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
   const goBack = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
 
   const { data: event, isPending: isLoading, isError, error, refetch } = useEvent(id ?? '');
@@ -85,28 +85,31 @@ export default function EventDetailScreen() {
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: colors.surface }]}>
       <View style={styles.detailPage}>
-        <View style={styles.topBar}>
+        {/* Top bar floats over the banner */}
+        <View style={[styles.topBar, styles.topBarAbsolute]}>
           <BackButton colors={colors} onPress={goBack} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Share event"
-            style={[styles.circleBtn, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-            onPress={async () => {
-              try {
-                const links = eventShareLinks(event.id);
-                await Share.share({ message: `${event.title}\n${formatWhenLong(event.startsAt)}\n${event.locationName}\n${links.web ? `${links.web}\nOpen in Spot: ` : ''}${links.app}` });
-              } catch (err) {
-                Alert.alert('Could not share event', friendlyError(err));
-              }
-            }}>
-            <Ionicons name="share-outline" size={20} color={colors.onSurface} />
-          </Pressable>
-          {/* Overflow menu — only for non-hosts */}
-          {!event.hostedByMe && (
-            <OverflowMenu event={event} colors={colors} onBlockSuccess={goBack} />
-          )}
+          <View style={styles.topBarRight}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share event"
+              style={[styles.circleBtn, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+              onPress={async () => {
+                try {
+                  const links = eventShareLinks(event.id);
+                  await Share.share({ message: `${event.title}\n${formatWhenLong(event.startsAt)}\n${event.locationName}\n${links.web ? `${links.web}\nOpen in Spot: ` : ''}${links.app}` });
+                } catch (err) {
+                  Alert.alert('Could not share event', friendlyError(err));
+                }
+              }}>
+              <Ionicons name="share-outline" size={20} color={colors.onSurface} />
+            </Pressable>
+            {!event.hostedByMe && (
+              <OverflowMenu event={event} colors={colors} onBlockSuccess={goBack} />
+            )}
+          </View>
         </View>
         <EventDetail
           event={event}
           colors={colors}
+          dark={dark}
           onManage={() => router.push({ pathname: '/event/[id]/manage', params: { id: event.id } })}
         />
       </View>
@@ -352,10 +355,12 @@ function ReportModal({
 function EventDetail({
   event,
   colors,
+  dark,
   onManage,
 }: {
   event: EventView;
   colors: ReturnType<typeof useTheme>['colors'];
+  dark: boolean;
   onManage: () => void;
 }) {
   const [actionError, setActionError] = useState<string | null>(null);
@@ -437,107 +442,140 @@ function EventDetail({
     btnState = 'join';
   }
 
+  const palette = CATEGORY_PALETTE[event.category];
+  const emoji = BANNER_EMOJI[event.category];
+
   return (
     <View style={styles.detailBody}>
-      <ScrollView contentContainerStyle={styles.content}>
-      {/* ── Category chip ── */}
-      <Chip style={{ alignSelf: 'flex-start', backgroundColor: colors.skeletonHighlight }}
-        textStyle={{ fontFamily: Fonts.bodySemiBold, color: colors.accent }}
-        icon={({ size, color }) => <Ionicons name={meta.icon} size={size} color={color} />}>{meta.label}</Chip>
+      <ScrollView contentContainerStyle={styles.contentNoPad} showsVerticalScrollIndicator={false}>
 
-      <View style={{ height: Gap.md }} />
-
-      {/* ── Title ── */}
-      <Text style={[styles.title, { color: colors.onSurface, fontFamily: Fonts.display }]}>
-        {event.title}
-      </Text>
-
-      <View style={{ height: Gap.md }} />
-
-      <View style={[styles.infoPanel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-      {/* ── Host ── */}
-      <View style={styles.metaRow}>
-        <Ionicons name="person-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
-        <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-          Hosted by{' '}
-          <Text style={{ fontFamily: Fonts.bodyMedium, color: colors.onSurface }}>
-            {event.hostedByMe ? 'you' : event.hostName}
-          </Text>
-        </Text>
-      </View>
-
-      <View style={{ height: Gap.sm }} />
-
-      {/* ── Date & time ── */}
-      <View style={styles.metaRow}>
-        <Ionicons name="calendar-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
-        <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-          {formatWhenLong(event.startsAt)}
-        </Text>
-      </View>
-
-      <View style={{ height: Gap.sm }} />
-
-      {/* ── Location ── */}
-      <View style={styles.metaRow}>
-        <Ionicons name="location-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-            {event.locationName}
-          </Text>
-          {event.distanceKm != null && (
-            <Text style={[styles.metaSub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              {formatDistance(event.distanceKm)} away
-            </Text>
+        {/* ── Full-width category banner ── */}
+        <View style={[styles.banner, { backgroundColor: dark ? palette.dark.bg : palette.light.bg }]}>
+          <Text style={styles.bannerEmoji}>{emoji}</Text>
+          {/* Category label chip */}
+          <View style={[styles.categoryChip, { backgroundColor: 'rgba(0,0,0,0.25)' }]}>
+            <Text style={[styles.categoryChipText, { fontFamily: Fonts.bodySemiBold, color: colors.onAccent }]}>{meta.label}</Text>
+          </View>
+          {/* Status badge */}
+          {cancelled && (
+            <View style={[styles.statusBadge, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
+              <Text style={[styles.statusBadgeText, { fontFamily: Fonts.bodySemiBold, color: colors.onAccent }]}>Cancelled</Text>
+            </View>
+          )}
+          {!cancelled && event.joinedByMe && (
+            <View style={[styles.statusBadge, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
+              <Text style={[styles.statusBadgeText, { fontFamily: Fonts.bodySemiBold, color: colors.onAccent }]}>✓ Going</Text>
+            </View>
+          )}
+          {!cancelled && event.hostedByMe && (
+            <View style={[styles.statusBadge, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
+              <Text style={[styles.statusBadgeText, { fontFamily: Fonts.bodySemiBold, color: colors.onAccent }]}>Your event</Text>
+            </View>
           )}
         </View>
-      </View>
 
-      <View style={{ height: Gap.sm }} />
+        {/* ── Content with horizontal padding ── */}
+        <View style={styles.content}>
 
-      {/* ── Attendees ── */}
-      <View style={styles.metaRow}>
-        <Ionicons name="people-outline" size={18} color={colors.onSurfaceVariant} style={styles.metaIonicIcon} />
-        <Text style={[styles.metaText, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-          {event.attendeeCount} going
-          {event.spotsLeft > 0 && ` · ${event.spotsLeft} spot${event.spotsLeft === 1 ? '' : 's'} left`}
-          {event.spotsLeft === 0 && !cancelled && ' · Full'}
-        </Text>
-      </View>
-
-      <ProgressBar progress={event.capacity > 0 ? Math.min(1, event.attendeeCount / event.capacity) : 0}
-        color={colors.accent} style={{ marginTop: Gap.md, borderRadius: Radius.full, height: 5 }} />
-      </View>
-      {/* ── Description ── */}
-      {!!event.description && (
-        <>
-          <View
-            style={[styles.divider, { backgroundColor: colors.outlineVariant }]}
-          />
-          <Text accessibilityRole="header" style={[styles.aboutTitle, { color: colors.onSurface }]}>About this gathering</Text>
-          <Text style={[styles.description, { color: colors.onSurface, fontFamily: Fonts.body }]}>
-            {event.description}
+          {/* ── Title ── */}
+          <Text style={[styles.title, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+            {event.title}
           </Text>
-        </>
-      )}
 
-      <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+          <View style={{ height: Gap.lg }} />
 
+          {/* ── Info rows (no border card) ── */}
+          <View style={styles.metaRow}>
+            <Ionicons name="calendar-outline" size={18} color={colors.accent} style={styles.metaIonicIcon} />
+            <Text style={[styles.metaText, { color: colors.onSurface, fontFamily: Fonts.body }]}>
+              {formatWhenLong(event.startsAt)}
+            </Text>
+          </View>
+
+          <View style={{ height: Gap.md }} />
+
+          <View style={styles.metaRow}>
+            <Ionicons name="location-outline" size={18} color={colors.accent} style={styles.metaIonicIcon} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.metaText, { color: colors.onSurface, fontFamily: Fonts.body }]}>
+                {event.locationName}
+              </Text>
+              {event.distanceKm != null && (
+                <Text style={[styles.metaSub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+                  {formatDistance(event.distanceKm)} away
+                </Text>
+              )}
+            </View>
+          </View>
+
+          <View style={{ height: Gap.md }} />
+
+          <View style={styles.metaRow}>
+            <Ionicons name="people-outline" size={18} color={colors.accent} style={styles.metaIonicIcon} />
+            <Text style={[styles.metaText, { color: colors.onSurface, fontFamily: Fonts.body }]}>
+              {event.attendeeCount} going
+              {event.spotsLeft > 0 && ` · ${event.spotsLeft} spot${event.spotsLeft === 1 ? '' : 's'} left`}
+              {event.spotsLeft === 0 && !cancelled && ' · Full'}
+            </Text>
+          </View>
+
+          <ProgressBar
+            progress={event.capacity > 0 ? Math.min(1, event.attendeeCount / event.capacity) : 0}
+            color={colors.accent}
+            style={{ marginTop: Gap.sm, borderRadius: Radius.full, height: 4 }}
+          />
+
+          {/* ── About section ── */}
+          {!!event.description && (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+              <Text accessibilityRole="header" style={[styles.aboutTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+                About
+              </Text>
+              <Text style={[styles.description, { color: colors.onSurface, fontFamily: Fonts.body }]}>
+                {event.description}
+              </Text>
+            </>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
+
+          {/* ── Organiser card ── */}
+          <View style={[styles.organiserCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+            <View style={[styles.organiserAvatar, { backgroundColor: colors.accent }]}>
+              <Text style={[styles.organiserInitial, { fontFamily: Fonts.display, color: colors.onAccent }]}>
+                {(event.hostedByMe ? 'Y' : event.hostName?.[0] ?? '?').toUpperCase()}
+              </Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.organiserName, { color: colors.onSurface, fontFamily: Fonts.bodyMedium }]}>
+                {event.hostedByMe ? 'You' : event.hostName}
+                {event.hostedByMe && ' ⭐'}
+              </Text>
+              <Text style={[styles.organiserSub, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+                Hosting this event
+              </Text>
+            </View>
+          </View>
+
+          <View style={{ height: Gap.md }} />
+        </View>
       </ScrollView>
-      <View style={[styles.actionDock, { backgroundColor: colors.card, borderTopColor: colors.cardBorder }]}>
-      <Text style={[styles.dockLabel, { color: colors.onSurfaceVariant }]}>
-        {cancelled ? 'Cancelled' : event.joinedByMe ? "You're going ✓" : event.hostedByMe ? 'Your event' : event.spotsLeft === 0 ? 'Event full' : `${event.spotsLeft} spot${event.spotsLeft === 1 ? '' : 's'} left`}
-      </Text>
-      {/* ── Action error ── */}
-      {!!actionError && (
-        <Text style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
-          {actionError}
-        </Text>
-      )}
 
-      {/* ── Tactile Animated Action button ── */}
-      {event.hostedByMe ? <Button label="Manage event" onPress={onManage} icon="people-outline" /> :
-        <ActionButton state={btnState} busy={busy} colors={colors} onJoin={handleJoin} onLeave={handleLeave} />}
+      {/* ── Action dock ── */}
+      <View style={[styles.actionDock, { backgroundColor: colors.card, borderTopColor: colors.cardBorder }]}>
+        <Text style={[styles.dockLabel, { color: colors.onSurfaceVariant }]}>
+          {cancelled ? 'Cancelled' : event.joinedByMe ? "You're going ✓" : event.hostedByMe ? 'Your event' : event.spotsLeft === 0 ? 'Event full' : `${event.spotsLeft} spot${event.spotsLeft === 1 ? '' : 's'} left`}
+        </Text>
+        {!!actionError && (
+          <Text style={[styles.errorText, { color: colors.error, fontFamily: Fonts.body }]}>
+            {actionError}
+          </Text>
+        )}
+        {event.hostedByMe
+          ? <Button label="Manage event" onPress={onManage} icon="people-outline" />
+          : <ActionButton state={btnState} busy={busy} colors={colors} onJoin={handleJoin} onLeave={handleLeave} />
+        }
       </View>
 
       {/* ── Safety tips ── */}
@@ -584,9 +622,8 @@ const styles = StyleSheet.create({
   detailPage: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
   detailBody: { flex: 1 },
   actionDock: { paddingHorizontal: Gap.page, paddingVertical: Gap.control, borderTopWidth: StyleSheet.hairlineWidth },
-  dockLabel: { fontFamily: Fonts.bodyMedium, fontSize: 13, lineHeight: 20, marginBottom: Gap.sm, textAlign: 'center' },
-  infoPanel: { padding: Gap.page, borderRadius: Radius.lg, borderWidth: 1, gap: Gap.xs },
-  aboutTitle: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 30, marginBottom: Gap.sm },
+  dockLabel: { fontFamily: Fonts.bodyMedium, ...Typography.metadata, marginBottom: Gap.sm, textAlign: 'center' },
+  aboutTitle: { ...Typography.title, marginBottom: Gap.sm },
   safe: {
     flex: 1,
   },
@@ -597,6 +634,80 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.md,
     paddingTop: Gap.xs,
     paddingBottom: Gap.sm,
+  },
+  topBarAbsolute: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
+  topBarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.sm,
+  },
+  // Banner
+  banner: {
+    width: '100%',
+    height: 220,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  bannerEmoji: {
+    fontSize: 90,
+    opacity: 0.4,
+  },
+  categoryChip: {
+    position: 'absolute',
+    bottom: Gap.sm,
+    left: Gap.md,
+    paddingHorizontal: Gap.sm,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  categoryChipText: {
+    ...Typography.caption,
+  },
+  statusBadge: {
+    position: 'absolute',
+    bottom: Gap.sm,
+    right: Gap.md,
+    paddingHorizontal: Gap.sm,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  statusBadgeText: {
+    ...Typography.caption,
+  },
+  // Organiser
+  organiserCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.md,
+    padding: Gap.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+  },
+  organiserAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  organiserInitial: {
+    ...Typography.title,
+  },
+  organiserName: {
+    ...Typography.body,
+  },
+  organiserSub: {
+    ...Typography.metadata,
+  },
+  contentNoPad: {
+    paddingBottom: Gap.lg,
   },
   circleBtn: {
     width: 48,
@@ -620,8 +731,7 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.lg,
   },
   title: {
-    fontSize: 32,
-    lineHeight: 40,
+    ...Typography.title,
     fontWeight: '600',
   },
   metaRow: {
@@ -636,12 +746,10 @@ const styles = StyleSheet.create({
   },
   metaText: {
     flex: 1,
-    fontSize: 14,
-    lineHeight: 22,
+    ...Typography.label,
   },
   metaSub: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Typography.metadata,
     marginTop: 2,
   },
   divider: {
@@ -649,12 +757,10 @@ const styles = StyleSheet.create({
     marginVertical: Gap.lg,
   },
   description: {
-    fontSize: 14,
-    lineHeight: 24,
+    ...Typography.label,
   },
   errorText: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     marginBottom: Gap.sm,
     textAlign: 'center',
   },
@@ -672,14 +778,13 @@ const styles = StyleSheet.create({
     paddingBottom: Gap.xl,
   },
   reportTitle: {
-    fontSize: 20,
+    ...Typography.title,
     fontWeight: '600',
     lineHeight: 26,
     marginBottom: Gap.xs,
   },
   reportSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     marginBottom: Gap.md,
   },
   detailsInput: {
@@ -689,14 +794,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.sm,
     paddingVertical: Gap.sm,
     textAlignVertical: 'top',
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     marginTop: Gap.xs,
     marginBottom: Gap.sm,
   },
   reportError: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Typography.metadata,
     marginBottom: Gap.sm,
   },
   reportActions: {

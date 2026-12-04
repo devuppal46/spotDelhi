@@ -3,48 +3,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card } from 'react-native-paper';
-import { CATEGORY_META } from '@/lib/categories';
+import { CATEGORY_META, BANNER_EMOJI } from '@/lib/categories';
 import { formatDistance, formatWhen, spotsLeftLabel } from '@/lib/format';
-import { Fonts, Gap, Radius, Typography, useTheme } from '@/lib/theme';
+import { CATEGORY_PALETTE, Fonts, Gap, Radius, Typography, useTheme } from '@/lib/theme';
 import type { EventCategory } from '@/types/event';
 import type { EventView } from '@/types/event';
-
-// ─── Category banner colours (light + dark variants) ─────────────────────────
-
-type Palette = { bg: string; text: string; sub: string; badge: string };
-
-const CATEGORY_PALETTE: Record<EventCategory, { light: Palette; dark: Palette }> = {
-  debate: {
-    light: { bg: '#E8ECF8', text: '#3B4FA0', sub: '#6272C0', badge: '#3B4FA0' },
-    dark:  { bg: '#1E2340', text: '#A5B2F0', sub: '#7888D8', badge: '#A5B2F0' },
-  },
-  bookReading: {
-    light: { bg: '#FEF3DC', text: '#92600A', sub: '#B8820E', badge: '#92600A' },
-    dark:  { bg: '#2C1E06', text: '#F5C96A', sub: '#D4A440', badge: '#F5C96A' },
-  },
-  games: {
-    light: { bg: '#E2F4EC', text: '#1A6E44', sub: '#2D9460', badge: '#1A6E44' },
-    dark:  { bg: '#0E2A1C', text: '#6EDBA8', sub: '#4EBB88', badge: '#6EDBA8' },
-  },
-  festive: {
-    light: { bg: '#FDE8EE', text: '#A02050', sub: '#C83C6C', badge: '#A02050' },
-    dark:  { bg: '#2A0E18', text: '#F0A0C0', sub: '#D87098', badge: '#F0A0C0' },
-  },
-  other: {
-    light: { bg: '#F0EDEA', text: '#5C5248', sub: '#7A6E66', badge: '#5C5248' },
-    dark:  { bg: '#1E1A17', text: '#C8BFBA', sub: '#A09890', badge: '#C8BFBA' },
-  },
-};
-
-// ─── Large emoji per category (decorates the banner) ─────────────────────────
-
-const BANNER_EMOJI: Record<EventCategory, string> = {
-  debate: '🎙️',
-  bookReading: '📖',
-  games: '🎲',
-  festive: '🎉',
-  other: '✨',
-};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -105,8 +68,8 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
 
         {/* Category label — bottom left */}
         <View style={[styles.categoryChip, { backgroundColor: palette.badge }]}>
-          <Ionicons name={meta.icon} size={11} color="#fff" />
-          <Text style={[styles.categoryChipText, { fontFamily: Fonts.bodySemiBold }]}>{meta.label}</Text>
+          <Ionicons name={meta.icon} size={11} color={palette.bg} />
+          <Text style={[styles.categoryChipText, { color: palette.bg, fontFamily: Fonts.bodySemiBold }]}>{meta.label}</Text>
         </View>
 
         {/* "Going" badge */}
@@ -117,7 +80,7 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
         )}
       </View>
 
-      {/* ── Content ── */}
+      {/* ── Content — title + time + location only ── */}
       <View style={styles.content}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.onSurface, fontFamily: Fonts.display }, cancelled && styles.cancelledTitle]}>
           {view.title}
@@ -136,10 +99,6 @@ export const EventCard = memo(function EventCard({ view, onPress, onOpenEvent }:
             {view.locationName}{view.distanceKm != null ? ` · ${formatDistance(view.distanceKm)}` : ''}
           </Text>
         </View>
-
-        <Text numberOfLines={1} style={[styles.host, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-          {view.hostedByMe ? 'Hosted by you' : `By ${view.hostName}`}
-        </Text>
       </View>
     </Card>
   );
@@ -182,13 +141,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dateBadgeDay: {
-    fontSize: 18,
-    lineHeight: 22,
+    ...Typography.title,
     letterSpacing: -0.5,
   },
   dateBadgeSub: {
-    fontSize: 9,
-    lineHeight: 12,
+    ...Typography.caption,
     letterSpacing: 0.5,
   },
   spotsPill: {
@@ -199,7 +156,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.sm,
     paddingVertical: Gap.xs,
   },
-  spotsPillText: { fontSize: 11, lineHeight: 16 },
+  spotsPillText: { ...Typography.caption },
   categoryChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,7 +165,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.sm,
     paddingVertical: Gap.xs,
   },
-  categoryChipText: { fontSize: 11, lineHeight: 16, color: '#fff' },
+  categoryChipText: { ...Typography.caption },
   goingBadge: {
     position: 'absolute',
     bottom: Gap.sm,
@@ -217,7 +174,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.sm,
     paddingVertical: Gap.xs,
   },
-  goingText: { fontSize: 11, lineHeight: 16 },
+  goingText: { ...Typography.caption },
 
   // ── Content ──
   content: {

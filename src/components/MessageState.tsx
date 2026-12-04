@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/Button';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Fonts, Gap, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, useTheme } from '@/lib/theme';
 
 interface MessageStateProps {
   /** Legacy state identifier mapped to a consistent outline icon. */
@@ -82,14 +82,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 20,
+    ...Typography.title,
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: 26,
   },
   message: {
-    fontSize: 15,
-    lineHeight: 22,
+    ...Typography.body,
     textAlign: 'center',
   },
 });

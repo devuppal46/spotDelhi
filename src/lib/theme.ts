@@ -1,14 +1,15 @@
+import type { EventCategory } from '@/types/event';
 /**
- * Spot design system. Warm surfaces, quiet borders and generous touch targets.
+ * Spot design system. Neutral surfaces, quiet borders and generous touch targets.
  */
 
-import { useColorScheme } from 'react-native';
+import { useAppColorScheme } from '@/lib/themePreference';
 
 // ─── Accent ──────────────────────────────────────────────────────────────────
 
-/** Burnt terracotta anchors Spot's ivory and charcoal palette. */
-export const ACCENT = '#B64F35';
-export const ACCENT_DARK = '#963C28';
+/** Spot blue for light surfaces. */
+export const ACCENT = '#2459D3';
+export const ACCENT_DARK = '#2459D3';
 
 // ─── Gap scale ───────────────────────────────────────────────────────────────
 
@@ -17,7 +18,7 @@ export const Gap = {
   sm: 8,
   control: 12,
   md: 16,
-  page: 20,
+  page: 16,
   lg: 24,
   xl: 32,
 } as const;
@@ -46,11 +47,12 @@ export const FilterChip = {
 export const ContentWidth = 600;
 export const Typography = {
   hero: { fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
-  heading: { fontSize: 26, lineHeight: 34, letterSpacing: -0.5 },
-  title: { fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
-  body: { fontSize: 15, lineHeight: 22 },
-  label: { fontSize: 13, lineHeight: 18 },
-  caption: { fontSize: 12, lineHeight: 18 },
+  heading: { fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
+  title: { fontSize: 18, lineHeight: 24, letterSpacing: -0.3 },
+  body: { fontSize: 16, lineHeight: 22 },
+  metadata: { fontSize: 13, lineHeight: 18 },
+  label: { fontSize: 14, lineHeight: 20 },
+  caption: { fontSize: 12, lineHeight: 16 },
 } as const;
 
 // ─── Font names (loaded via expo-font in _layout.tsx) ────────────────────────
@@ -61,8 +63,8 @@ export const Fonts = {
   bodyMedium: 'DMSans_500Medium',
   bodySemiBold: 'DMSans_600SemiBold',
   bodyBold: 'DMSans_700Bold',
-  /** Display / headings — Fraunces */
-  display: 'Fraunces_600SemiBold',
+  /** Display / headings — DM Sans */
+  display: 'DMSans_600SemiBold',
 } as const;
 
 // ─── Colour palettes ─────────────────────────────────────────────────────────
@@ -96,39 +98,39 @@ export const LightColors: SpotColors = {
   accent: ACCENT,
   accentDark: ACCENT_DARK,
   onAccent: '#FFFFFF',
-  surface: '#F8F5EE',
-  card: '#FFFFFF',
-  cardBorder: '#E5DED3',
-  onSurface: '#292824',
-  onSurfaceVariant: '#70685F',
-  outlineVariant: '#D4CABD',
+  surface: '#FFFFFF',
+  card: '#F5F5F6',
+  cardBorder: '#E3E4E7',
+  onSurface: '#17181A',
+  onSurfaceVariant: '#62656B',
+  outlineVariant: '#C9CBD0',
   error: '#BA1A1A',
-  skeleton: '#E6DFD4',
-  skeletonHighlight: '#F0EADF',
-  ripple: '#B64F3522',
-  accentSubtle: '#B64F3514',
-  accentBorder30: '#B64F354D',
+  skeleton: '#E3E4E7',
+  skeletonHighlight: '#F5F5F6',
+  ripple: '#2459D322',
+  accentSubtle: '#EAF0FF',
+  accentBorder30: '#2459D34D',
   shadowColor: '#000000',
 };
 
 export const DarkColors: SpotColors = {
-  brand: ACCENT,
+  brand: '#82ABFF',
   overlay: 'rgba(0,0,0,0.55)',
-  accent: '#ECA58B',
-  accentDark: ACCENT_DARK,
-  onAccent: '#302019',
-  surface: '#1B1B18',
-  card: '#252521',
-  cardBorder: '#424039',
-  onSurface: '#F0E9DE',
-  onSurfaceVariant: '#B9AFA2',
-  outlineVariant: '#514B42',
+  accent: '#82ABFF',
+  accentDark: '#82ABFF',
+  onAccent: '#101113',
+  surface: '#000000',
+  card: '#171719',
+  cardBorder: '#34363B',
+  onSurface: '#F5F5F6',
+  onSurfaceVariant: '#ADB0B7',
+  outlineVariant: '#555860',
   error: '#FFB4AB',
-  skeleton: '#35352F',
-  skeletonHighlight: '#404038',
-  ripple: '#ECA58B22',
-  accentSubtle: '#ECA58B18',
-  accentBorder30: '#ECA58B4D',
+  skeleton: '#34363B',
+  skeletonHighlight: '#27292D',
+  ripple: '#82ABFF22',
+  accentSubtle: '#1C2B46',
+  accentBorder30: '#82ABFF4D',
   shadowColor: '#000000',
 };
 
@@ -159,7 +161,7 @@ export interface SpotTheme {
 }
 
 export function useTheme(): SpotTheme {
-  const scheme = useColorScheme();
+  const scheme = useAppColorScheme();
   const dark = scheme === 'dark';
   return {
     colors: dark ? DarkColors : LightColors,
@@ -182,3 +184,30 @@ export function minimalMapStyle(dark: boolean) {
     { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: dark ? '#263229' : '#E7EBDD' }] },
   ];
 }
+
+export interface CategoryPaletteVariant { bg: string; badge: string; sub: string; }
+export interface CategoryPalette { light: CategoryPaletteVariant; dark: CategoryPaletteVariant; }
+
+/** Background colour for the event card / detail banner per category. */
+export const CATEGORY_PALETTE: Record<EventCategory, CategoryPalette> = {
+  debate: {
+    light: { bg: '#D6E8F5', badge: '#1A6090', sub: '#3A7DA8' },
+    dark:  { bg: '#1A3348', badge: '#6DB8E8', sub: '#4A8DB0' },
+  },
+  bookReading: {
+    light: { bg: '#F5EDD6', badge: '#8A6020', sub: '#A07838' },
+    dark:  { bg: '#3D2E0A', badge: '#E8C06A', sub: '#C09848' },
+  },
+  games: {
+    light: { bg: '#E8D6F5', badge: '#6020A0', sub: '#7838B8' },
+    dark:  { bg: '#2A1A3D', badge: '#C880F0', sub: '#A060C8' },
+  },
+  festive: {
+    light: { bg: '#F5D6D6', badge: '#A02020', sub: '#B83838' },
+    dark:  { bg: '#3D1A1A', badge: '#F08080', sub: '#C86060' },
+  },
+  other: {
+    light: { bg: '#D6F5E0', badge: '#207040', sub: '#388858' },
+    dark:  { bg: '#1A3D24', badge: '#70E0A0', sub: '#50B878' },
+  },
+};

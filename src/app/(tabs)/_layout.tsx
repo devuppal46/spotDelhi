@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -45,8 +45,7 @@ export default function TabLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: Fonts.bodySemiBold,
-          fontSize: 11,
-          lineHeight: 14,
+          ...Typography.caption,
         },
       }}
     >

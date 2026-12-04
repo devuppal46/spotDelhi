@@ -12,11 +12,11 @@ const config: ExpoConfig = {
   "scheme": "spotrn",
   "userInterfaceStyle": "automatic",
   "ios": {
-    "icon": "./assets/expo.icon"
+    "icon": "./assets/images/spot-icon.png"
   },
   "android": {
     "adaptiveIcon": {
-      "backgroundColor": "#B64F35",
+      "backgroundColor": "#2459D3",
       "foregroundImage": "./assets/images/spot-mark.png",
       "monochromeImage": "./assets/images/spot-mark.png"
     },
@@ -38,7 +38,7 @@ const config: ExpoConfig = {
   },
   "web": {
     "output": "static",
-    "favicon": "./assets/images/favicon.png"
+    "favicon": "./assets/images/spot-icon.png"
   },
   "plugins": [
     "./plugins/withRoomKeepRules",
@@ -48,8 +48,9 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        "backgroundColor": "#F8F5EE",
+        "backgroundColor": "#FFFFFF",
         "image": "./assets/images/spot-splash.png",
+        "dark": { "backgroundColor": "#000000", "image": "./assets/images/spot-splash-dark.png" },
         "imageWidth": 160
       }
     ],

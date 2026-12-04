@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
-import { FilterChip, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Typography, FilterChip, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 
 interface CategoryFilterBarProps {
   selected: EventCategory | null;
@@ -70,7 +70,7 @@ function Chip({ label, icon, isSelected, onPress, colors }: ChipProps) {
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: isSelected ? colors.accent : colors.card,
+          backgroundColor: isSelected ? colors.accentSubtle : colors.card,
           borderColor: isSelected ? colors.accent : colors.cardBorder,
         },
         pressed && styles.iosPressed,
@@ -78,12 +78,12 @@ function Chip({ label, icon, isSelected, onPress, colors }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
     >
-      <Ionicons name={icon} size={FilterChip.iconSize} color={isSelected ? colors.onAccent : colors.onSurfaceVariant} />
+      <Ionicons name={icon} size={FilterChip.iconSize} color={isSelected ? colors.accent : colors.onSurfaceVariant} />
       <Text
         style={[
           styles.label,
           {
-            color: isSelected ? colors.onAccent : colors.onSurface,
+            color: isSelected ? colors.accent : colors.onSurface,
             fontFamily: isSelected ? Fonts.bodySemiBold : Fonts.bodyMedium,
           },
         ]}
@@ -120,8 +120,7 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   emoji: {
-    fontSize: 15,
-    lineHeight: 18,
+    ...Typography.body,
   },
   label: {
     fontSize: FilterChip.fontSize,

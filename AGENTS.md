@@ -51,7 +51,7 @@ UI migration (2026-11-28): owner approved React Native Paper and chose concept A
 ### Architecture
 - Source lives in `src/`: `src/app` (routes), `src/components`, `src/hooks`, `src/lib`, `src/types`.
 - Styling: plain `StyleSheet` only. Colors, spacing, radii, fonts come from `src/lib/theme.ts` (`useTheme()`). No hardcoded hex colors outside `theme.ts`. No NativeWind or Tailwind.
-- Brand: accent vermilion `#E4572E`, DM Sans body, Fraunces headings. Light and dark mode both must look right.
+- Brand: blue accents (`#2459D3` light, `#82ABFF` dark), neutral surfaces, monochrome primary buttons, DM Sans throughout. Light and dark mode both must look right.
 - All Supabase RPC and table calls live ONLY in `src/lib/api.ts`. Screens use hooks in `src/hooks/`. Hooks use TanStack Query with a query key factory. Every mutation invalidates the affected queries.
 - All errors shown to users go through `friendlyError()` in `src/lib/format.ts`. Postgres `raise exception` messages are the user-facing messages, so keep them friendly.
 - Auth: `src/lib/auth.tsx` uses `onAuthStateChange` as the single source of truth. Never `await` a Supabase call inside that callback (deadlock). Route protection uses `Stack.Protected`. Google is the primary sign-in option; email OTP remains available as a fallback.
@@ -227,7 +227,7 @@ Code:
 - Remove all temporary `console.log`. Add Sentry (`@sentry/react-native`, follow the Expo setup via `npx expo install` and the config plugin) and PostHog (`posthog-react-native`) with events: `sign_in`, `event_created`, `event_joined`, `event_left`, `event_cancelled`, `report_submitted`. No PII in event properties. DSN and key come from `EXPO_PUBLIC_` env vars (they are public by design). Mention both tools in `web/privacy.html`.
 - `app.config.ts` replacing `app.json`: name, slug, scheme, `android.package`, `versionCode`, adaptive icon, splash, `android.config.googleMaps.apiKey` from `process.env.GOOGLE_MAPS_API_KEY`. Permissions: only coarse and fine location (foreground) and notifications. Remove everything unused.
 - `eas.json`: `development` (dev client, APK), `preview` (APK, internal), `production` (AAB, `autoIncrement` on versionCode). EAS secrets for the Maps key and any env vars.
-- Icon and splash assets (provide a simple vermilion placeholder if the user has none).
+- Icon and splash assets (provide a simple blue placeholder if the user has none).
 
 Manual steps for the user (give click paths):
 1. Google Cloud: create a Maps SDK for Android key, restrict it to the package name and the EAS signing SHA-1 (`eas credentials`), set `eas secret:create`.

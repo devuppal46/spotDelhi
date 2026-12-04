@@ -14,12 +14,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EventCard } from '@/components/EventCard';
+import { HomeEventRow } from '@/components/HomeEventRow';
 import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useHostingEvents, useJoinedEvents } from '@/hooks/useEvents';
 import { friendlyError } from '@/lib/format';
-import { Fonts, Gap, Radius, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, Radius, useTheme } from '@/lib/theme';
 import type { EventView } from '@/types/event';
 
 type Segment = 'hosting' | 'joined';
@@ -125,10 +125,8 @@ export default function MyEventsScreen() {
             )
           }
           renderItem={({ item, section }) => (
-            <View style={styles.cardWrapper}>
-              <View style={section.isPast && item.status !== 'cancelled' ? styles.pastDimmed : undefined}>
-                <EventCard view={item} onOpenEvent={openEvent} />
-              </View>
+            <View style={[styles.cardWrapper, (section.isPast || item.status === 'cancelled') && styles.pastDimmed]}>
+              <HomeEventRow event={item} onOpen={openEvent} showDate />
             </View>
           )}
           ListEmptyComponent={
@@ -166,8 +164,8 @@ export default function MyEventsScreen() {
 
 const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: Gap.md, padding: Gap.md, borderRadius: Radius.lg, marginBottom: Gap.md },
-  summaryNumber: { fontFamily: Fonts.display, fontSize: 36, lineHeight: 44 },
-  summaryTitle: { fontFamily: Fonts.bodySemiBold, fontSize: 14, lineHeight: 20 },
+  summaryNumber: { fontFamily: Fonts.display, ...Typography.hero },
+  summaryTitle: { fontFamily: Fonts.bodySemiBold, ...Typography.label },
   safe: { flex: 1 },
   topControls: {
     marginBottom: Gap.sm,
@@ -196,8 +194,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   sectionTitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Typography.metadata,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },

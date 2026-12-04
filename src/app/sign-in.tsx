@@ -18,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { signInWithGoogle } from '@/lib/googleAuth';
 import { friendlyError } from '@/lib/format';
 import { sendEmailCode, verifyEmailCode } from '@/lib/authActions';
-import {
+import { Typography,
   ButtonHeight,
   Fonts,
   Gap,
@@ -175,7 +175,7 @@ export default function SignInScreen() {
               <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
                 <Ionicons name="people" size={28} color={colors.onAccent} />
               </View>
-              <Text style={[styles.wordmark, { color: colors.onSurface, fontFamily: Fonts.display }]}>
+              <Text style={[styles.wordmark, { color: colors.brand, fontFamily: Fonts.display }]}>
                 spot
               </Text>
               <Text style={[styles.tagline, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
@@ -453,8 +453,7 @@ const styles = StyleSheet.create({
     marginBottom: Gap.sm,
   },
   tagline: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     textAlign: 'center',
   },
 
@@ -473,7 +472,7 @@ const styles = StyleSheet.create({
     marginVertical: Gap.md,
   },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  dividerLabel: { fontSize: 13 },
+  dividerLabel: { ...Typography.metadata },
 
   // Email toggle button (collapsed state)
   emailToggle: {
@@ -486,7 +485,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: ButtonHeight,
   },
-  emailToggleText: { fontSize: 15 },
+  emailToggleText: { ...Typography.body },
 
   // Form
   form: { width: '100%' },
@@ -496,15 +495,15 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: Gap.md,
-    fontSize: 15,
+    ...Typography.body,
   },
   codeInput: {
     textAlign: 'center',
-    fontSize: 20,
+    ...Typography.title,
     letterSpacing: 3,
   },
-  errorText: { fontSize: 13, lineHeight: 18, marginTop: Gap.xs },
-  hint: { fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.sm },
+  errorText: { ...Typography.metadata, marginTop: Gap.xs },
+  hint: { ...Typography.caption, textAlign: 'center', marginTop: Gap.sm },
 
   // OTP screen
   backRow: {
@@ -514,7 +513,7 @@ const styles = StyleSheet.create({
     marginBottom: Gap.lg,
     alignSelf: 'flex-start',
   },
-  backText: { fontSize: 14 },
+  backText: { ...Typography.label },
   otpIcon: {
     width: 60,
     height: 60,
@@ -525,18 +524,16 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   otpHeading: {
-    fontSize: 26,
-    lineHeight: 32,
+    ...Typography.heading,
     letterSpacing: -0.5,
     textAlign: 'center',
     marginBottom: Gap.xs,
   },
   otpSub: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
     textAlign: 'center',
   },
-  resendText: { fontSize: 14 },
+  resendText: { ...Typography.label },
 
   // Footer
   footer: {
@@ -544,5 +541,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.md,
     alignItems: 'center',
   },
-  footerText: { fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  footerText: { ...Typography.caption, textAlign: 'center' },
 });

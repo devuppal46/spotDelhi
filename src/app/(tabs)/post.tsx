@@ -12,7 +12,9 @@ import DateTimePicker, {
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
+  TextInput as NativeInput,
   Platform,
   Pressable,
   ScrollView,
@@ -23,10 +25,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCreateEvent } from '@/hooks/useEvents';
+import { categoryPhotos } from '@/lib/categoryPhotos';
 import { ALL_CATEGORIES, CATEGORY_META, type EventCategory } from '@/lib/categories';
 import { formatWhenLong, friendlyError } from '@/lib/format';
 import { setPickedLocation, usePickedLocation } from '@/lib/pickedLocation';
-import { ButtonHeight, Fonts, Gap, Radius, useTheme, type SpotColors } from '@/lib/theme';
+import { ButtonHeight, Fonts, Gap, Radius, Typography, useTheme, type SpotColors } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 import { SafetyTipsCard, checkShowSafetyTips, acknowledgeSafetyTips } from '@/components/SafetyTipsCard';
 
@@ -82,6 +85,7 @@ export default function PostScreen() {
   const create = useCreateEvent();
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [expanded, setExpanded] = useState<'description' | 'category' | 'capacity' | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [iosPickerOpen, setIosPickerOpen] = useState(false);
@@ -161,6 +165,7 @@ export default function PostScreen() {
         capacity,
       });
       setForm(EMPTY_FORM);
+      setExpanded(null);
       setErrors({});
       setIosPickerOpen(false);
       setPickedLocation(null);
@@ -177,6 +182,8 @@ export default function PostScreen() {
     if (submittingRef.current || create.isPending) return;
     const e = validate();
     setErrors(e);
+    if (e.category) setExpanded('category');
+    else if (e.capacity) setExpanded('capacity');
     setSubmitError(null);
     if (Object.values(e).some(Boolean) || !location || !form.category || !form.startsAt) return;
 
@@ -218,138 +225,140 @@ export default function PostScreen() {
         style={styles.flex}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {/* ── Non-sticky Header (scrolls with form) ── */}
-          <ScreenHeading title="Post an event" />
-          <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>The idea</Text>
-          {/* ── Title ── */}
-          <FieldLabel colors={colors} label="Title" counter={`${form.title.length}/${TITLE_MAX}`} />
-          <TextInput
-            value={form.title}
-            onChangeText={(t) => update('title', t)}
-            maxLength={TITLE_MAX}
-            placeholder="e.g. Sunday chess in Lodhi Garden"
-            placeholderTextColor={colors.onSurfaceVariant}
-            editable={!busy}
-            invalid={!!errors.title}
-            style={[inputStyle(colors, !!errors.title), styles.input]}
-            accessibilityLabel="Title"
-          />
-          <FieldError colors={colors} message={errors.title} />
-
-          {/* ── Description ── */}
-          <FieldLabel
-            colors={colors}
-            label="Description (optional)"
-            counter={`${form.description.length}/${DESC_MAX}`}
-          />
-          <TextInput
-            value={form.description}
-            onChangeText={(t) => update('description', t)}
-            maxLength={DESC_MAX}
-            multiline
-            textAlignVertical="top"
-            placeholder="What will you do? Anything people should bring?"
-            placeholderTextColor={colors.onSurfaceVariant}
-            editable={!busy}
-            invalid={!!errors.description}
-            style={[inputStyle(colors, !!errors.description), styles.multiline]}
-            accessibilityLabel="Description"
-          />
-          <FieldError colors={colors} message={errors.description} />
-
-          {/* ── Category ── */}
-          <FieldLabel colors={colors} label="Category" />
-          <View style={styles.chips}>
-            {ALL_CATEGORIES.map((cat) => {
-              const selected = form.category === cat;
-              const meta = CATEGORY_META[cat];
-              return (
-                <Chip key={cat} selected={selected} disabled={busy} mode="outlined"
-                  onPress={() => update('category', cat)} accessibilityState={{ selected, disabled: busy }}
-                  icon={({ size, color }) => <Ionicons name={meta.icon} size={size} color={color} />}
-                  style={{ minHeight: 48, justifyContent: 'center', backgroundColor: selected ? colors.skeletonHighlight : colors.card,
-                    borderColor: errors.category ? colors.error : colors.outlineVariant }}
-                  textStyle={{ fontFamily: Fonts.bodyMedium }}>{meta.label}</Chip>
-              );
-            })}
-          </View>
-          <FieldError colors={colors} message={errors.category} />
-
-          </View>
-          <View style={[styles.formSection, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}><Text style={[styles.sectionTitle, { color: colors.onSurface, fontFamily: Fonts.display }]}>Make a plan</Text>
-          {/* ── Date & time ── */}
-          <FieldLabel colors={colors} label="Date & time (IST)" />
-          <RowButton
-            colors={colors}
-            icon="calendar-outline"
-            text={form.startsAt ? formatWhenLong(form.startsAt.toISOString()) : 'Pick date and time'}
-            placeholder={!form.startsAt}
-            hasError={!!errors.startsAt}
-            disabled={busy}
-            onPress={openPicker}
-            accessibilityLabel="Pick date and time"
-          />
-          {Platform.OS === 'ios' && iosPickerOpen && form.startsAt && (
-            <DateTimePicker
-              value={form.startsAt}
-              mode="datetime"
-              display="inline"
-              minimumDate={new Date()}
-              timeZoneName={IST_TZ}
-              themeVariant={dark ? 'dark' : 'light'}
-              accentColor={colors.accent}
-              onChange={(_e, d) => d && update('startsAt', d)}
+          <ScreenHeading title="Create an event" />
+          <View style={styles.formSection}>
+            <Pressable disabled={busy} accessibilityRole="button"
+              accessibilityLabel={form.category ? `Change category: ${CATEGORY_META[form.category].label}` : 'Choose event category'}
+              accessibilityState={{ expanded: expanded === 'category', disabled: busy }}
+              onPress={() => setExpanded(expanded === 'category' ? null : 'category')}
+              style={[styles.cover, { backgroundColor: colors.skeleton, borderColor: errors.category ? colors.error : colors.cardBorder }]}>
+              <Image accessible={false} resizeMode="cover" source={categoryPhotos[form.category ?? 'other']} style={styles.coverImage} />
+              <View style={[styles.coverAction, { backgroundColor: colors.card }]}>
+                <Ionicons name={form.category ? CATEGORY_META[form.category].icon : 'images-outline'} size={16} color={colors.accent} />
+                <Text style={[styles.coverLabel, { color: colors.onSurface }]}>{form.category ? CATEGORY_META[form.category].label : 'Choose category'}</Text>
+                <Ionicons name={expanded === 'category' ? 'chevron-up' : 'chevron-down'} size={14} color={colors.onSurfaceVariant} />
+              </View>
+            </Pressable>
+            {expanded === 'category' && <View style={styles.chips}>
+              {ALL_CATEGORIES.map((cat) => {
+                const selected = form.category === cat;
+                const meta = CATEGORY_META[cat];
+                return (
+                  <Chip key={cat} selected={selected} disabled={busy} mode="outlined"
+                    onPress={() => { update('category', cat); setExpanded(null); }} accessibilityState={{ selected, disabled: busy }}
+                    icon={({ size, color }) => <Ionicons name={meta.icon} size={size} color={color} />}
+                    style={{ minHeight: 48, justifyContent: 'center', backgroundColor: selected ? colors.accentSubtle : colors.card,
+                      borderColor: errors.category ? colors.error : colors.outlineVariant }}
+                    textStyle={{ fontFamily: Fonts.bodyMedium }}>{meta.label}</Chip>
+                );
+              })}
+            </View>}
+            <FieldError colors={colors} message={errors.category} />
+            <View>
+              <FieldLabel colors={colors} label="Event name" counter={`${form.title.length}/${TITLE_MAX}`} />
+              <NativeInput value={form.title} onChangeText={text => update('title', text)}
+                editable={!busy} accessibilityLabel="Event name" maxLength={TITLE_MAX}
+                placeholder="Name your event" placeholderTextColor={colors.onSurfaceVariant}
+                multiline textAlignVertical="top" underlineColorAndroid="transparent"
+                style={[styles.nameInput, { color: colors.onSurface, borderBottomColor: errors.title ? colors.error : colors.outlineVariant }]} />
+            </View>
+            <FieldError colors={colors} message={errors.title} />
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>When and where</Text>
+            <RowButton
+              colors={colors}
+              icon="calendar-outline"
+              text={form.startsAt ? `${formatWhenLong(form.startsAt.toISOString())} IST` : 'Start date and time · IST'}
+              placeholder={!form.startsAt}
+              hasError={!!errors.startsAt}
+              disabled={busy}
+              onPress={openPicker}
+              accessibilityLabel="Pick date and time"
             />
-          )}
-          <FieldError colors={colors} message={errors.startsAt} />
-
-          {/* ── Capacity ── */}
-          <FieldLabel colors={colors} label="Capacity" />
-          <View style={styles.stepperRow}>
-            <StepButton colors={colors} label="−" disabled={busy || capacity <= CAP_MIN} onPress={() => stepCapacity(-1)} />
-            <TextInput
-              value={form.capacityText}
-              onChangeText={(t) => update('capacityText', t.replace(/\D/g, ''))}
-              keyboardType="number-pad"
-              maxLength={3}
-              editable={!busy}
-              invalid={!!errors.capacity}
-              style={[inputStyle(colors, !!errors.capacity), styles.capacityInput]}
-              accessibilityLabel="Capacity"
+            {Platform.OS === 'ios' && iosPickerOpen && form.startsAt && (
+              <DateTimePicker
+                value={form.startsAt}
+                mode="datetime"
+                display="inline"
+                minimumDate={new Date()}
+                timeZoneName={IST_TZ}
+                themeVariant={dark ? 'dark' : 'light'}
+                accentColor={colors.accent}
+                onChange={(_e, d) => d && update('startsAt', d)}
+              />
+            )}
+            <FieldError colors={colors} message={errors.startsAt} />
+            {/* ── Location ── */}
+            <RowButton
+              colors={colors}
+              icon="location-outline"
+              text={location ? location.name : 'Choose location'}
+              placeholder={!location}
+              hasError={!!errors.location}
+              disabled={busy}
+              onPress={() => {
+                setErrors((e) => ({ ...e, location: undefined }));
+                router.push('/location-picker');
+              }}
+              accessibilityLabel="Choose location"
             />
-            <StepButton colors={colors} label="+" disabled={busy || capacity >= CAP_MAX} onPress={() => stepCapacity(1)} />
-            <Text style={[styles.hint, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
-              spots for attendees ({CAP_MIN}–{CAP_MAX})
-            </Text>
+            <FieldError colors={colors} message={errors.location} />
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>Event details</Text>
+            <RowButton colors={colors} icon="document-text-outline" text={form.description.trim() || 'Add description'}
+              placeholder={!form.description.trim()} hasError={!!errors.description} disabled={busy}
+              expanded={expanded === 'description'} onPress={() => setExpanded(expanded === 'description' ? null : 'description')}
+              accessibilityLabel="Description" />
+            {expanded === 'description' && <View>
+              <FieldLabel
+                colors={colors}
+                label="Description (optional)"
+                counter={`${form.description.length}/${DESC_MAX}`}
+              />
+              <TextInput
+                autoFocus
+                value={form.description}
+                onChangeText={(t) => update('description', t)}
+                maxLength={DESC_MAX}
+                multiline
+                textAlignVertical="top"
+                placeholder="What will you do? Anything people should bring?"
+                placeholderTextColor={colors.onSurfaceVariant}
+                editable={!busy}
+                invalid={!!errors.description}
+                style={[inputStyle(colors, !!errors.description), styles.multiline]}
+                accessibilityLabel="Description"
+              />
+            </View>}
+            <FieldError colors={colors} message={errors.description} />
+            {/* ── Capacity ── */}
+            <RowButton colors={colors} icon="people-outline" text={`Capacity · ${form.capacityText || '0'} spots`}
+              placeholder={false} hasError={!!errors.capacity} disabled={busy}
+              expanded={expanded === 'capacity'} onPress={() => setExpanded(expanded === 'capacity' ? null : 'capacity')}
+              accessibilityLabel="Edit capacity" />
+            {expanded === 'capacity' && <View style={styles.stepperRow}>
+              <StepButton colors={colors} label="−" disabled={busy || capacity <= CAP_MIN} onPress={() => stepCapacity(-1)} />
+              <TextInput
+                value={form.capacityText}
+                onChangeText={(t) => update('capacityText', t.replace(/\D/g, ''))}
+                keyboardType="number-pad"
+                maxLength={3}
+                editable={!busy}
+                invalid={!!errors.capacity}
+                style={[inputStyle(colors, !!errors.capacity), styles.capacityInput]}
+                accessibilityLabel="Capacity"
+              />
+              <StepButton colors={colors} label="+" disabled={busy || capacity >= CAP_MAX} onPress={() => stepCapacity(1)} />
+              <Text style={[styles.hint, { color: colors.onSurfaceVariant, fontFamily: Fonts.body }]}>
+                spots for attendees ({CAP_MIN}–{CAP_MAX})
+              </Text>
+            </View>}
+            <FieldError colors={colors} message={errors.capacity} />
           </View>
-          <FieldError colors={colors} message={errors.capacity} />
-
-          {/* ── Location ── */}
-          <FieldLabel colors={colors} label="Location" />
-          <RowButton
-            colors={colors}
-            icon="location-outline"
-            text={location ? location.name : 'Choose location'}
-            placeholder={!location}
-            hasError={!!errors.location}
-            disabled={busy}
-            onPress={() => {
-              setErrors((e) => ({ ...e, location: undefined }));
-              router.push('/location-picker');
-            }}
-            accessibilityLabel="Choose location"
-          />
-          <FieldError colors={colors} message={errors.location} />
-
-          </View>
-          {/* ── Submit button with checkmark icon ── */}
-          <View style={{ height: Gap.lg }} />
           {!!submitError && (
             <Text style={[styles.submitError, { color: colors.error, fontFamily: Fonts.body }]}>
               {submitError}
             </Text>
           )}
-          <Button label="Post event" onPress={handleSubmit} busy={busy} icon="add-circle-outline" />
+          <Button label="Create event" onPress={handleSubmit} busy={busy} icon="add-circle-outline" />
           <Text style={[styles.publishHint, { color: colors.onSurfaceVariant }]}>Your event will be visible to people nearby.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -393,11 +402,12 @@ function FieldError({ colors, message }: { colors: SpotColors; message?: string 
 }
 
 function RowButton({
-  colors, icon, text, placeholder, hasError, disabled, onPress, accessibilityLabel,
+  colors, icon, text, placeholder, hasError, disabled, onPress, accessibilityLabel, expanded,
 }: {
   colors: SpotColors;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   text: string;
+  expanded?: boolean;
   placeholder: boolean;
   hasError: boolean;
   disabled: boolean;
@@ -418,10 +428,11 @@ function RowButton({
         pressed && styles.iosBtnPressed,
       ]}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ expanded, disabled }}
+      accessibilityLabel={accessibilityLabel + (placeholder ? '' : `, ${text}`)}
     >
       <Ionicons name={icon} size={20} color={colors.accent} />
-      <Text
+      <Text numberOfLines={expanded !== undefined ? 1 : undefined}
         style={[
           styles.rowText,
           {
@@ -432,7 +443,8 @@ function RowButton({
       >
         {text}
       </Text>
-      <Text style={[styles.rowChevron, { color: colors.onSurfaceVariant }]}>›</Text>
+      <Ionicons name={expanded === undefined ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'}
+        size={16} color={colors.onSurfaceVariant} />
     </Pressable>
   );
 }
@@ -466,9 +478,15 @@ function StepButton({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  formSection: { padding: Gap.md, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, marginBottom: Gap.md },
-  sectionTitle: { fontSize: 22, lineHeight: 30, marginBottom: Gap.sm },
-  publishHint: { fontFamily: Fonts.body, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: Gap.control },
+  formSection: { gap: Gap.sm, marginBottom: Gap.md },
+  sectionTitle: { ...Typography.title, fontFamily: Fonts.bodySemiBold, marginTop: Gap.control },
+  cover: { width: '100%', aspectRatio: 2.8, minHeight: 112, maxHeight: 176, overflow: 'hidden',
+    borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'flex-end', alignItems: 'flex-start', padding: Gap.control },
+  coverImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  coverAction: { flexDirection: 'row', alignItems: 'center', gap: Gap.xs, borderRadius: Radius.full, paddingVertical: Gap.xs, paddingHorizontal: Gap.control },
+  coverLabel: { ...Typography.label, fontFamily: Fonts.bodySemiBold },
+  nameInput: { ...Typography.heading, fontFamily: Fonts.display, minHeight: ButtonHeight, paddingVertical: Gap.sm, borderBottomWidth: 1 },
+  publishHint: { fontFamily: Fonts.body, ...Typography.caption, textAlign: 'center', marginTop: Gap.control },
   safe: { flex: 1 },
   flex: { flex: 1 },
   scroll: {
@@ -482,22 +500,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
+    flexWrap: 'wrap',
     marginTop: Gap.control,
     marginBottom: Gap.xs + 2,
   },
   label: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.label,
   },
-  counter: { fontSize: 12, lineHeight: 16 },
-  input: {
-    minHeight: ButtonHeight,
-    paddingVertical: Gap.control,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: Gap.page,
-    fontSize: 15,
-  },
+  counter: { ...Typography.caption },
   multiline: {
     minHeight: 110,
     borderWidth: 1,
@@ -505,10 +515,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.page,
     paddingTop: Gap.sm + 4,
     paddingBottom: Gap.sm + 4,
-    fontSize: 14,
-    lineHeight: 22,
+    ...Typography.label,
   },
-  fieldError: { fontSize: 13, lineHeight: 18, marginTop: Gap.xs },
+  fieldError: { ...Typography.metadata, marginTop: Gap.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Gap.sm },
   rowBtn: {
     flexDirection: 'row',
@@ -521,8 +530,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Gap.page,
     overflow: 'hidden',
   },
-  rowText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  rowChevron: { fontSize: 20, lineHeight: 24 },
+  rowText: { flex: 1, ...Typography.label },
   stepperRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: Gap.sm },
   stepBtn: {
     width: 48,
@@ -533,17 +541,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  stepText: { fontSize: 20, lineHeight: 26 },
+  stepText: { ...Typography.title },
   capacityInput: {
     width: 72,
     minHeight: 52,
     borderWidth: 1,
     borderRadius: Radius.md,
     textAlign: 'center',
-    fontSize: 15,
+    ...Typography.body,
   },
-  hint: { flex: 1, minWidth: 120, fontSize: 12, lineHeight: 16 },
-  submitError: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
+  hint: { flex: 1, minWidth: 120, ...Typography.caption },
+  submitError: { ...Typography.label, textAlign: 'center', marginBottom: Gap.sm },
   iosBtnPressed: {
     transform: [{ scale: 0.98 }],
     opacity: 0.9,

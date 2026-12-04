@@ -21,7 +21,7 @@ import { MessageState } from '@/components/MessageState';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { useAttendees, useCancelEvent, useEvent } from '@/hooks/useEvents';
 import { formatWhen, friendlyError } from '@/lib/format';
-import { Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
+import { Typography, Fonts, Gap, Radius, Shadow, useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
 
 export default function ManageEventScreen() {
@@ -257,15 +257,14 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   headerTitle: {
-    fontSize: 26,
-    lineHeight: 34,
+    ...Typography.heading,
     letterSpacing: -0.5,
     fontWeight: '600',
   },
   pad: { padding: Gap.page, width: '100%', maxWidth: 640, alignSelf: 'center' },
   grow: { flexGrow: 1 },
-  eventTitle: { fontSize: 28, lineHeight: 36, fontWeight: '600' },
-  sub: { fontSize: 14, lineHeight: 20, marginTop: Gap.xs },
+  eventTitle: { ...Typography.heading, fontWeight: '600' },
+  sub: { ...Typography.label, marginTop: Gap.xs },
   countPill: {
     alignSelf: 'flex-start',
     marginTop: Gap.md,
@@ -274,11 +273,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1,
   },
-  countText: { fontSize: 14, lineHeight: 18 },
+  countText: { ...Typography.label },
   sectionLabel: {
     marginTop: Gap.lg,
-    fontSize: 12,
-    lineHeight: 16,
+    ...Typography.caption,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -290,8 +288,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 14, lineHeight: 20 },
-  name: { fontSize: 14, lineHeight: 20 },
-  joined: { fontSize: 12, lineHeight: 16 },
-  error: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: Gap.sm },
+  avatarText: { ...Typography.label },
+  name: { ...Typography.label },
+  joined: { ...Typography.caption },
+  error: { ...Typography.label, textAlign: 'center', marginBottom: Gap.sm },
 });
