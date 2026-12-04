@@ -55,7 +55,6 @@ const config: ExpoConfig = {
       }
     ],
     "expo-font",
-    "expo-image",
     "expo-status-bar",
     "expo-web-browser",
     "@react-native-community/datetimepicker"
@@ -69,11 +68,29 @@ const config: ExpoConfig = {
 export default (): ExpoConfig => {
   validateBuildEnv(process.env);
   const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (process.env.EAS_BUILD_PROFILE === 'production' && !mapsKey) {
+  const isProduction = process.env.EAS_BUILD_PROFILE === 'production';
+  if (isProduction && !mapsKey) {
     throw new Error('Set GOOGLE_MAPS_API_KEY in the production EAS environment before building.');
   }
   return {
     ...config,
+    plugins: [
+      ...(config.plugins ?? []),
+      [
+        "expo-build-properties",
+        {
+          android: {
+            // Keep preview APKs small on modern devices; ship both 32/64-bit in the store AAB.
+            buildArchs: isProduction ? ['armeabi-v7a', 'arm64-v8a'] : ['arm64-v8a'],
+            enableMinifyInReleaseBuilds: true,
+            enableShrinkResourcesInReleaseBuilds: true,
+            useLegacyPackaging: true,
+            gifEnabled: false,
+            webpEnabled: false,
+          },
+        },
+      ],
+    ],
     android: {
       ...config.android,
       config: { googleMaps: { apiKey: mapsKey } },
