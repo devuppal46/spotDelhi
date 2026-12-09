@@ -42,6 +42,7 @@ const themeOptions = [
 
 export default function ProfileScreen() {
   const { colors } = useTheme();
+  const queryClient = useQueryClient();
   const { mode, setMode } = useThemePreference();
   async function chooseTheme(next: ThemeMode) {
     try { await setMode(next); }
